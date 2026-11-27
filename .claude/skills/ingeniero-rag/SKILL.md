@@ -68,6 +68,41 @@ recuperación, verificación ni vigencia vive en un router.
 
 Si querés cambiar una de estas decisiones, proponelo con la medición que lo justifica.
 
+## Cobertura del capítulo 8 (Hands-On LLMs) — todo tiene que poder señalarse en el código
+
+| Concepto del capítulo | Dónde y cómo |
+|---|---|
+| Dense retrieval, bi-encoder, k vecinos | `index.py`. Coseno = L2 con vectores normalizados: explicá por qué `IndexFlatIP` |
+| Embeddings asimétricos | Prefijos `query:` / `passage:`; mismo modelo al indexar y consultar |
+| Reindexar si cambia el modelo | El índice guarda `modelo + hash del corpus + versión del chunking`; si no coincide, se reconstruye |
+| Chunking (estrategias y overlap) | **Ablación de chunking:** por artículo vs. tamaño fijo con overlap (p. ej. 300 tokens / 50) vs. artículo sin prefijo de ruta |
+| Búsqueda léxica BM25 e híbrida | Ablación: solo densa / solo BM25 / híbrida / híbrida + rerank |
+| Reranking (cross-encoder, 2 etapas) | Solo sobre los top-N de la etapa 1; documentá el bi-encoder vs. el cross-encoder en el README |
+| "Siempre devuelve algo" → umbral | Umbral elegido con una curva sobre el set (abstención correcta vs. respuestas perdidas), no a ojo |
+| FAISS vs. base vectorial | Justificado en el README: índice estático de cientos de chunks; los filtros por metadatos se aplican en Python |
+| Grounded generation + plantilla | `answer.py` + `prompts/`; pocos chunks al LLM (top 3–5) por el *lost in the middle* |
+| Citas | Sin citas nativas en Groq: IDs `[cN]` + frase textual verificada en código |
+| Métricas de recuperación | **Recall@5, MRR, MAP y nDCG@5**, implementadas a mano en `eval/metricas.py`, con tests contra el ejemplo de AP del libro |
+| Evaluación de RAG | **Citation precision** (`in` + juez), **citation recall** (afirmaciones respaldadas), **faithfulness** y **answer relevance** con juez LLM sobre una muestra; fluidez y utilidad, revisión humana de ~10 respuestas |
+| Depurar el retriever primero | Cada fallo se clasifica: ¿el chunk correcto estaba en el top-k? Si no → recuperación; si sí → generación |
+| Fine-tuning de embeddings | Solo si la ablación muestra fallas con términos del dominio; dejá el criterio escrito |
+| RAG avanzado (rewriting → multi-query → multi-hop → routing → agentic) | **Fuera a propósito.** Cada escalón entra solo si aparecen preguntas del set que fallan por eso, con el caso que lo demuestra |
+
+## Milla extra (lo que el capítulo no hace y este proyecto sí)
+
+1. **Vigencia como dato de primera clase:** la decide el código con metadatos, no el LLM, y se mide
+   ("vigencia correcta" = 100 % en el set).
+2. **nDCG con relevancia graduada por vigencia:** 2 = artículo vigente correcto, 1 = misma norma o la
+   norma que lo modifica, 0 = versión derogada. Un sistema que trae la versión vieja *pierde puntos*.
+3. **Verificación determinística de citas** (`in`) como métrica principal; el juez LLM solo audita una muestra.
+4. **Abstención medida:** preguntas sin respuesta en el set y tasa de abstención correcta como métrica.
+5. **Incertidumbre de las métricas:** con ~40 preguntas, reportá intervalos por bootstrap. Si dos
+   variantes de la ablación se superponen, no digas que una es mejor.
+6. **Latencia por etapa** (BM25, densa, rerank, LLM) en la CPU real: el costo del rerank, medido.
+7. **Análisis de errores:** tabla de fallos por tipo (recuperación, cita, vigencia, abstención) y la
+   lista de preguntas sin cobertura (qué normas sumar al corpus).
+8. **Reproducibilidad:** caché versionada, `temperature=0`, y la ablación se regenera con un solo comando.
+
 ## FastAPI (cuándo y cómo)
 
 El PRD pone **CLI primero** y deja la interfaz web para después de tener métricas. Una API no es una
