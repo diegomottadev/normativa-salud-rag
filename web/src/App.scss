@@ -1,0 +1,21 @@
+.marca {
+    color: #ffffff;
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+}
+
+.layout-menu-logo .marca {
+    display: inline-block;
+    padding: 0.5rem 0;
+}
+
+.cita-textual {
+    margin: 0;
+    padding: 0.75rem 1rem;
+    border-left: 4px solid var(--primary-color);
+    background: var(--surface-ground);
+    font-style: italic;
+    line-height: 1.6;
+}

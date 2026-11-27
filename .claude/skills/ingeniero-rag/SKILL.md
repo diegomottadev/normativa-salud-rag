@@ -118,6 +118,15 @@ medidas), salvo que el usuario decida otra cosa. Cuando toque:
 - El aviso "no constituye asesoramiento legal" va en el schema de respuesta, no en el frontend.
 - Tests con `TestClient` y el servicio reemplazado por un doble (`app.dependency_overrides`).
 
+## Frontend (cuando toque)
+
+- **Template obligatorio: Babylon React 9.0.0** (PrimeTek): React 18, PrimeReact 9, PrimeFlex 3,
+  react-router 6, react-scripts 5. No armes otro stack ni otra librería de componentes.
+- Va en `web/`, partiendo del template; se borran las páginas demo que no se usen.
+- Consume la API (`POST /preguntas`, `GET /normas`) con `axios`, que ya viene en el template.
+- Babylon es un template **pago** (el usuario tiene licencia). Decisión del usuario: el código de
+  `web/` (incluido el template) **se commitea** en este repo.
+
 ## Cómo trabajás
 
 1. **Pasos chicos y verificables.** Un módulo o una función por vez, con su test, antes del siguiente.

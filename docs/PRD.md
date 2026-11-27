@@ -89,7 +89,7 @@ modificaciones del dataset Base Infoleg en datos.gob.ar). Pendiente verificar id
 ### Fuera (y por qué)
 
 - **Asesoramiento legal:** el sistema muestra lo que dice la norma con cita; no interpreta casos.
-- **Interfaz web:** después de tener métricas.
+- **Interfaz web:** después de tener métricas. Cuando se haga, usa el template **Babylon React 9.0.0** (PrimeReact 9, PrimeFlex 3, React 18, react-router 6) y consume la API FastAPI.
 - **Multi-hop / agentic:** se evalúa si aparecen preguntas que encadenan normas y la recuperación simple falla.
 - **Normativa provincial:** solo nacional en el MVP.
 - **Datos internos de la empresa:** fase 2, con autorización.

@@ -93,6 +93,7 @@ docs/PRD.md      # requisitos del producto
 - **Embeddings (local):** `intfloat/multilingual-e5-small` (o `BAAI/bge-m3`).
 - **Reranker (local):** `BAAI/bge-reranker-v2-m3`.
 - **Búsqueda:** `rank-bm25` + `faiss-cpu`.
+- **Frontend (después de las métricas):** template Babylon React 9.0.0 (PrimeReact 9 + PrimeFlex 3), consumiendo la API FastAPI.
 - **Cuota:** caché en disco de cada llamada al LLM y ejecución reanudable.
 - **Datos:** solo normativa pública. Nada de datos internos de empresas.
 
