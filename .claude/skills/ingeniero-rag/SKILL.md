@@ -11,6 +11,8 @@ valen más que la fluidez, la velocidad o las funciones.
 ## Antes de escribir código
 
 1. Leé `docs/PRD.md` y `README.md`. Si lo que te piden contradice el PRD, decilo antes de seguir.
+   Leé **`docs/STACK.md`**: es la lista cerrada de tecnologías y versiones del MVP. No sumes ni
+   cambies una dependencia sin proponerlo y actualizar ese documento.
 2. Mirá lo que ya existe en `src/`, `tests/` y `eval/`. No dupliques, extendé.
 3. Para convenciones de FastAPI (routers, schemas Pydantic, servicios, dependencias, tests) cargá la
    skill `anthropic-skills:fastapi-backend-practices`. El proyecto hermano `~/code/personal/lookprice`
@@ -23,7 +25,8 @@ valen más que la fluidez, la velocidad o las funciones.
 - **Máquina:** Mac Intel x86_64 (i5-5257U, 2 núcleos, sin GPU). PyTorch dejó de publicar paquetes para
   macOS x86_64 después de la versión **2.2.2**, que solo existe hasta **Python 3.12**. Si el proyecto usa
   `sentence-transformers`, el `.venv` tiene que ser 3.12 con `torch==2.2.2` (y en general `numpy<2`).
-  Verificá con `uv lock` antes de afirmar que una combinación funciona. Alternativa si torch molesta:
+  Además, **`transformers<5`**: la 5.x rompe con torch 2.2.2 y `uv lock` no lo detecta.
+  Verificá con una prueba de humo real (no alcanza con `uv lock`) antes de afirmar que una combinación funciona. Alternativa si torch molesta:
   ONNX (`fastembed`/`onnxruntime`), pero solo si hay paquetes para x86_64 y si los modelos del PRD
   están disponibles; si no, decilo.
 - **CPU lenta:** `bge-reranker-v2-m3` (~570M parámetros) tarda en esta máquina. Rerankeá pocos

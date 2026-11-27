@@ -101,7 +101,7 @@ modificaciones del dataset Base Infoleg en datos.gob.ar). Pendiente verificar id
 - **Aviso visible:** "Información de normativa publicada; no constituye asesoramiento legal."
 - **Reproducibilidad:** `temperature=0`, caché versionada por corpus.
 - **Uso respetuoso de la fuente:** `Crawl-delay` de 10 s, solo las normas del corpus, User-Agent genérico.
-- **Portabilidad:** Mac Intel sin GPU.
+- **Portabilidad:** Mac Intel sin GPU (Python 3.12, torch 2.2.2). Stack completo: [STACK.md](STACK.md).
 
 ## 8. Riesgos
 

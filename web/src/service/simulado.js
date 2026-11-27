@@ -122,8 +122,9 @@ export async function obtenerSalud() {
         normas: NORMAS.length,
         chunks: 0,
         modelos: [
-            { nombre: 'llama-3.3-70b-versatile', con_cuota: true },
-            { nombre: 'llama-3.1-8b-instant', con_cuota: true }
+            { nombre: 'qwen/qwen3.8-27b', con_cuota: true },
+            { nombre: 'openai/gpt-oss-120b', con_cuota: true },
+            { nombre: 'openai/gpt-oss-20b', con_cuota: true }
         ]
     };
 }

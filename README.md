@@ -89,6 +89,8 @@ docs/PRD.md      # requisitos del producto
 
 ## Stack
 
+Detalle, versiones verificadas y lo descartado: [docs/STACK.md](docs/STACK.md).
+
 - **LLM:** Groq (plan gratis) vía `langchain-groq`, con fallback entre modelos (patrón de `lookprice/modelos.py`).
 - **Embeddings (local):** `intfloat/multilingual-e5-small` (o `BAAI/bge-m3`).
 - **Reranker (local):** `BAAI/bge-reranker-v2-m3`.
