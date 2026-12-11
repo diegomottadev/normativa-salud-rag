@@ -1,0 +1,120 @@
+# Corpus de normativa-salud-rag: la verdad de referencia del proyecto.
+#
+# Cada dato de este archivo se comprobó abriendo la página oficial (argentina.gob.ar/normativa, que
+# publica la base Infoleg). Nada se completó de memoria. Si un dato no está verificado, la vigencia
+# es `desconocida`, y eso nunca se muestra como vigente.
+#
+# - infoleg_id: el número de la norma en Infoleg; arma la URL norma-<id>/texto.
+# - texto: `actualizado` si la página ofrece el texto con las modificaciones incorporadas; si no,
+#   `original`.
+# - articulos_esperados: contados a mano en la página oficial (el último artículo es la fórmula
+#   "Regístrese / Comuníquese"). Se usan para auditar el chunking.
+# - Los anexos que la página publica solo como PDF no se descargan (se aclara en `vigencia.nota`
+#   o en `nota_anexos`).
+#
+# Fecha de corte del corpus: 2026-12-11.
+
+fecha_corte: 2026-12-11
+
+normas:
+  - id: disp-10401-2016
+    nombre: Disp. ANMAT 10401/2016
+    tipo: Disposición
+    numero: "10401"
+    anio: 2016
+    organismo: ANMAT
+    infoleg_id: 265684
+    url: https://www.argentina.gob.ar/normativa/nacional/norma-265684/texto
+    texto: original
+    titulo: Régimen de Acceso de Excepción a Medicamentos (RAEM)
+    articulos_esperados: 15
+    vigencia:
+      estado: derogada
+      derogada_por: disp-10874-2017
+      verificado: 2026-12-11
+      fuente: https://www.argentina.gob.ar/normativa/nacional/norma-285731/texto
+      nota: "Derogada por el art. 16 de la Disp. 10874/2017 (con sus anexos)."
+
+  - id: disp-10874-2017
+    nombre: Disp. ANMAT 10874/2017
+    tipo: Disposición
+    numero: "E 10874"
+    anio: 2017
+    organismo: ANMAT
+    infoleg_id: 285731
+    url: https://www.argentina.gob.ar/normativa/nacional/norma-285731/texto
+    texto: original
+    titulo: Régimen de Acceso de Excepción a Medicamentos No Registrados (RAEM-NR)
+    articulos_esperados: 18
+    vigencia:
+      estado: derogada
+      derogada_por: disp-4616-2019
+      verificado: 2026-12-11
+      fuente: https://www.argentina.gob.ar/normativa/nacional/norma-323854/texto
+      nota: >-
+        Derogada por el art. 14 de la Disp. 4616/2019. Complementada por la Res. SRyGS 133/2019
+        (cannabinoides). Anexos I a VI solo en PDF: no se descargan.
+
+  - id: disp-4616-2019
+    nombre: Disp. ANMAT 4616/2019
+    tipo: Disposición
+    numero: "4616"
+    anio: 2019
+    organismo: ANMAT
+    infoleg_id: 323854
+    url: https://www.argentina.gob.ar/normativa/nacional/norma-323854/texto
+    texto: original
+    titulo: Régimen de Acceso de Excepción a Medicamentos
+    articulos_esperados: 16
+    vigencia:
+      estado: vigente
+      verificado: 2026-12-11
+      fuente: https://www.argentina.gob.ar/normativa/nacional/norma-323854/normas-modifican
+      nota: >-
+        Infoleg no registra modificaciones ni derogación; solo la complementa el Decreto 468/2023
+        (CATPROS). El régimen 2025 mencionado en el PRD no aparece en Infoleg: sin confirmar.
+        Anexo I solo en PDF: no se descarga.
+
+  - id: ley-26689
+    nombre: Ley 26.689
+    tipo: Ley
+    numero: "26689"
+    anio: 2011
+    organismo: Congreso de la Nación
+    infoleg_id: 185077
+    url: https://www.argentina.gob.ar/normativa/nacional/norma-185077/texto
+    texto: original
+    titulo: Enfermedades Poco Frecuentes
+    articulos_esperados: 9
+    vigencia:
+      estado: desconocida
+      verificado: 2026-12-11
+      fuente: https://www.argentina.gob.ar/normativa/nacional/norma-185077/normas-modifican
+      nota: >-
+        Infoleg lista 16 normas que la modifican o complementan (entre ellas el Decreto 794/2015,
+        que la reglamenta); falta revisar cuáles cambian su texto. La página no ofrece texto
+        actualizado.
+
+  - id: decreto-150-1992
+    nombre: Decreto 150/1992
+    tipo: Decreto
+    numero: "150"
+    anio: 1992
+    organismo: Poder Ejecutivo Nacional
+    infoleg_id: 8196
+    url: https://www.argentina.gob.ar/normativa/nacional/norma-8196/actualizacion
+    texto: actualizado
+    titulo: Medicamentos. Normas de registro, elaboración, fraccionamiento, prescripción, expendio, comercialización, exportación e importación
+    articulos_esperados: 23
+    vigencia:
+      estado: modificada
+      modificada_por:
+        - Decreto 1890/1992
+        - Decreto 177/1993
+        - Res. Conjunta 452/2014 y 1227/2014
+      verificado: 2026-12-11
+      fuente: https://www.argentina.gob.ar/normativa/nacional/norma-8196/actualizacion
+      nota: >-
+        Se descarga el texto actualizado; las modificaciones listadas son las de "Antecedentes
+        normativos" de esa página. Infoleg registra 83 normas que la modifican o complementan:
+        no todas fueron revisadas.

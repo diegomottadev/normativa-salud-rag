@@ -11,6 +11,7 @@ and why. Read it in order: each lesson builds on the previous one.
 | 4 | [Evaluation](04-evaluation.md) | Test set, retrieval metrics, ablation, the naive baseline |
 | 5 | [Tech stack and constraints](05-tech-stack.md) | Every tool, why it was chosen, and what was left out on purpose |
 | 6 | [Roadmap](06-roadmap.md) | What gets built next, step by step, and what each step teaches |
+| — | [Build log](log/README.md) | What was actually done at each task, why, and what it teaches |
 
 ## The book behind it
 

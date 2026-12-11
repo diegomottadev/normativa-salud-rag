@@ -24,7 +24,8 @@ dependencies = [
     "uvicorn>=0.54",
 ]
 
-# [project.scripts] normativa = "normativa_salud_rag.cli:app" se agrega cuando exista cli.py (paso 3).
+[project.scripts]
+normativa = "normativa_salud_rag.cli:app"
 
 [build-system]
 requires = ["uv_build>=0.13.9,<0.14.0"]

@@ -1,0 +1,31 @@
+# Build log: what was done at each step, and why
+
+The lessons (1–6) explain the ideas. This log follows the actual build: one file per task, written
+as the task moves through its cycle. Each entry answers four questions:
+
+1. **What was asked:** your request, in your words.
+2. **What I did:** the steps, in order, with the commands that matter.
+3. **Why:** the reasoning behind each decision, and the alternatives that were rejected.
+4. **What you learn:** the concept you can take to another project.
+
+## How every task moves
+
+Every task goes through the same five steps, and the Trello card moves with it:
+
+| Step | What happens | Who decides |
+|---|---|---|
+| **propose** | I write the card: what changes, how you will notice it, acceptance criteria | Claude |
+| **gate OK** | You read the proposal and approve it, or change it | **You** |
+| **apply** | I write the code and tests | Claude |
+| **verify** | Tests run, criteria are checked one by one, against real data | Claude |
+| **commit** | You approve, and only then the change is saved to git | **You** |
+
+The two gates exist so that nothing gets built that you did not ask for, and nothing gets saved that
+you did not see.
+
+## Entries
+
+| # | Task | Status |
+|---|---|---|
+| 01 | [The environment works, with a test that proves it](01-environment.md) | Done (commit `d1cff75`) |
+| 02 | [Download the regulations and split them by article](02-ingestion-and-chunking.md) | Verified, waiting for your commit OK |

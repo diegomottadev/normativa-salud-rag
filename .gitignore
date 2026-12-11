@@ -3,5 +3,4 @@ __pycache__/
 .env
 data/raw/
 data/processed/
-reports/
 .DS_Store
