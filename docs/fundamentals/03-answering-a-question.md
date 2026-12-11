@@ -76,7 +76,8 @@ AI to judge the first one.
 ## Step 10: Validity warning (decided by code, not by the LLM)
 
 If the cited article has `amended_by` or `repealed_by`, the answer shows a warning such as
-**"⚠ Amended by Disp. 4616/2019"**, plus the replacing regulation. Possible states: `in_force`,
+**"⚠ Repealed by Disp. 10874/2017, itself repealed by Disp. 4616/2019"**: the code follows the chain
+until it reaches the regulation in force, and shows that one. Possible states: `in_force`,
 `amended`, `repealed`, `unknown`, and `unknown` is never displayed as in force.
 
 Because the warning comes from metadata, the LLM **cannot forget** to show it. A test proves it: even

@@ -1,6 +1,6 @@
 # 02. Download the regulations and split them by article
 
-**Status:** done and verified, waiting for your commit OK. Trello card #6.
+**Status:** done, commit `1ccf1d7` (2026-12-11). Trello card #6.
 Lessons behind it: [2. Preparing the corpus](../02-preparing-the-corpus.md), steps 1 and 2.
 
 ## What was asked

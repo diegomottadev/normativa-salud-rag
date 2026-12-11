@@ -41,7 +41,7 @@ full confidence, and has no idea it was amended in 2019.
 This project adds **validity** as a first-class piece of data:
 
 - every regulation carries `amended_by` / `repealed_by` metadata, verified by hand;
-- the **code** (not the LLM) decides whether to show a warning such as *"Amended by Disp. 4616/2019"*;
+- the **code** (not the LLM) decides whether to show a warning such as *"Disp. 10401/2016 was repealed by Disp. 10874/2017, itself repealed by Disp. 4616/2019 (in force)"*;
 - if no verifiable answer exists, the system **abstains** instead of guessing.
 
 > A standard RAG confidently cites an article that is no longer in force. This one either shows a

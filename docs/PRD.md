@@ -71,8 +71,8 @@ el split dev y se reporta en test.
 ## 5. Corpus inicial (~12–15 normas, con fecha de corte visible)
 
 Fuente: páginas oficiales `argentina.gob.ar/normativa/nacional/<id>/texto` (+ metadatos de
-modificaciones del dataset Base Infoleg en datos.gob.ar). Pendiente verificar ids y textos vigentes. Prioridad: la cadena completa de acceso de excepción.
-La demo se arma sobre **Disp. 10401/2016 → Disp. 4616/2019**; el régimen 2025 entra solo si se confirma con fuente oficial.
+modificaciones del dataset Base Infoleg en datos.gob.ar). Ids y vigencia verificados en `data/corpus.yaml` (5 normas al 2026-12-11; el resto, pendiente). Prioridad: la cadena completa de acceso de excepción.
+La demo se arma sobre la cadena **Disp. 10401/2016 → derogada por Disp. 10874/2017 → derogada por Disp. 4616/2019 (vigente)**: dos derogaciones seguidas, verificadas en los textos oficiales (art. 16 de la 10874/2017 y art. 14 de la 4616/2019). El régimen 2025 entra solo si se confirma con fuente oficial; al 2026-12-11 Infoleg no registra cambios en la 4616/2019.
 
 | Tema | Normas |
 |---|---|
@@ -145,8 +145,8 @@ La demo se arma sobre **Disp. 10401/2016 → Disp. 4616/2019**; el régimen 2025
 
 - ¿Qué preguntas reales recibe el área regulatoria o atención a pacientes? (para el set de evaluación)
 - ¿Hay texto actualizado (consolidado) disponible para todas las normas del corpus?
-- ¿El régimen de acceso de excepción de 2025 reemplazó a la Disp. 4616/2019? (No bloquea la demo.)
-- ¿Qué artículos de la 10401/2016 modificó exactamente la 4616/2019? (Para `articulos_afectados`.)
+- ¿El régimen de acceso de excepción de 2025 reemplazó a la Disp. 4616/2019? Al 2026-12-11 Infoleg no lo registra. (No bloquea la demo.)
+- ~~¿Qué artículos de la 10401/2016 modificó exactamente la 4616/2019?~~ Resuelta (2026-12-11): no hubo modificación parcial sino dos derogaciones completas (10401 → 10874 → 4616). `articulos_afectados` queda para modificaciones parciales reales (por ejemplo, Decreto 150/92, art. 3 y 5).
 - ¿`multilingual-e5-small` o `bge-m3`? Se decide con la ablación.
 
 ## 11. Resultado de la fase 0 (2026-11-27)
@@ -161,7 +161,7 @@ La demo se arma sobre **Disp. 10401/2016 → Disp. 4616/2019**; el régimen 2025
 
 Resultado del debate PO × analista funcional ([REQUISITOS-IMPACTO.md](REQUISITOS-IMPACTO.md)), aprobado por Diego:
 
-1. La demo se arma sobre la cadena **10401/2016 → 4616/2019**; el régimen 2025 no la bloquea.
+1. La demo se arma sobre la cadena **10401/2016 → 10874/2017 → 4616/2019** (corregida el 2026-12-11: son dos derogaciones, no una modificación); el régimen 2025 no la bloquea.
 2. **Sin demo online en vivo:** GIF + preguntas de ejemplo con respuestas precalculadas reales.
 3. Se cura a mano **`articulos_afectados`** para las normas de las trampas de vigencia.
 4. La tabla de cobertura del capítulo 8 sale del README y pasa a [FUNDAMENTOS.md](FUNDAMENTOS.md).

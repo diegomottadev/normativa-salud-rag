@@ -26,11 +26,11 @@ baseline ingenuo **es** el pipeline del capítulo (búsqueda densa + prompt `stu
 
 **Wow (los primeros 15 s del GIF):** pantalla partida, con la pregunta *"¿Qué necesito para importar un medicamento no registrado para un paciente?"*.
 
-- **Izquierda, RAG ingenuo:** cita la Disp. 10401/2016 con total seguridad.
-- **Derecha, este sistema:** muestra la cita resaltada, el link oficial y el badge **"Modificada por Disp. 4616/2019"**, con la norma vigente.
+- **Izquierda, RAG ingenuo:** cita la Disp. 10401/2016 con total seguridad, aunque fue derogada en 2017.
+- **Derecha, este sistema:** muestra la cita resaltada de la norma vigente (Disp. 4616/2019), el link oficial y el aviso **"La Disp. 10401/2016 fue derogada por la 10874/2017, a su vez derogada por la 4616/2019"**.
 - **Cierre:** una pregunta fuera del corpus, que el sistema contesta con "Sin respuesta en la normativa indexada".
 
-La demo se arma sobre la cadena **10401/2016 → 4616/2019**, que está verificada. El régimen 2025 se suma solo si el curador lo confirma con fuente oficial.
+La demo se arma sobre la cadena **10401/2016 → derogada por 10874/2017 → derogada por 4616/2019 (vigente)**, verificada en los textos oficiales el 2026-12-11 (art. 16 de la 10874/2017 y art. 14 de la 4616/2019). El régimen 2025 se suma solo si el curador lo confirma con fuente oficial.
 
 ## 3. MVP consolidado (MoSCoW)
 
@@ -195,7 +195,7 @@ utility · faithfulness · answer relevance · LLM-as-a-judge.
 
 Las cuatro se aprobaron como proponían los agentes y ya están en el PRD (sección 12):
 
-1. La demo se arma sobre **10401/2016 → 4616/2019**; el régimen 2025 no la bloquea.
+1. La demo se arma sobre **10401/2016 → 10874/2017 → 4616/2019** (corregida el 2026-12-11: dos derogaciones, no una modificación); el régimen 2025 no la bloquea.
 2. **Sin demo online en vivo:** GIF + preguntas de ejemplo con respuestas precalculadas reales.
 3. Se cura **`articulos_afectados`** a mano para las normas de las trampas; la métrica se llama "vigencia correcta".
 4. La tabla de cobertura del capítulo 8 sale del README y pasa a [FUNDAMENTOS.md](FUNDAMENTOS.md).

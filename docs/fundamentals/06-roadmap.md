@@ -7,7 +7,7 @@ Each step is built, shown and explained, and the next one starts only after appr
 | Step | What | What you learn |
 |---|---|---|
 | 1. Environment | Recreate `.venv` on Python 3.12 (it is on 3.13), write `pyproject.toml` from STACK.md, smoke test: load e5, search FAISS, score with BM25 | Why versions are pinned; what a lock file is |
-| 2. Corpus list | `data/corpus.yaml` with 12–15 regulations and verified official ids, built with the `curador-normativo` agent. The chain 10401/2016 → 4616/2019, including which articles changed. Nothing filled in from memory | What *ground truth* is, and why an error there lets the system pass its own evaluation |
+| 2. Corpus list | `data/corpus.yaml` with 12–15 regulations and verified official ids, built with the `curador-normativo` agent. The chain 10401/2016 → 10874/2017 → 4616/2019 (two repeals; first 5 regulations done in [log 02](log/02-ingestion-and-chunking.md)). Nothing filled in from memory | What *ground truth* is, and why an error there lets the system pass its own evaluation |
 | 3. Download | `ingest.py`: one request every 10 s, retries, cache | Respectful, robust data collection |
 | 4. Chunking | One chunk per article; audit 5 regulations by hand (chunks = articles?) | Chunking: the first decision that defines RAG quality |
 | 5. Tests and commit | Tests for all of the above | — |

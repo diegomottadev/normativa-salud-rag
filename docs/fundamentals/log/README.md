@@ -28,4 +28,5 @@ you did not see.
 | # | Task | Status |
 |---|---|---|
 | 01 | [The environment works, with a test that proves it](01-environment.md) | Done (commit `d1cff75`) |
-| 02 | [Download the regulations and split them by article](02-ingestion-and-chunking.md) | Verified, waiting for your commit OK |
+| 02 | [Download the regulations and split them by article](02-ingestion-and-chunking.md) | Done (commit `1ccf1d7`) |
+| 03 | [The documents tell the demo chain correctly](03-correct-the-demo-chain.md) | Done |

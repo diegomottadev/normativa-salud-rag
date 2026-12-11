@@ -29,19 +29,25 @@ de la empresa.
 
 1. **`data/corpus.yaml`** (versionado; es metadato, no texto de normas). Una entrada por norma:
    ```yaml
-   - id_norma: "disp-anmat-4616-2019"
+   (schema validado por `Norma` en `src/normativa_salud_rag/modelos.py`; el archivo real es la referencia)
+   - id: disp-4616-2019
+     nombre: Disp. ANMAT 4616/2019
      tipo: Disposición
      numero: "4616"
      anio: 2019
      organismo: ANMAT
-     tema: acceso_excepcion
-     url_texto: https://www.argentina.gob.ar/normativa/nacional/<id>/texto
-     texto_actualizado: si | no | sin_verificar
-     modificada_por: []        # ids de norma
-     derogada_por: []          # ids de norma; derogación parcial → aclarar artículos en notas
-     fuentes_vigencia: [<URL Infoleg>, <URL Boletín Oficial>]
-     verificado: 2026-11-27    # fecha en que lo comprobaste vos, o null
-     notas: ""
+     infoleg_id: 323854
+     url: https://www.argentina.gob.ar/normativa/nacional/norma-323854/texto   # /actualizacion si hay texto actualizado
+     texto: original           # original | actualizado
+     titulo: Régimen de Acceso de Excepción a Medicamentos
+     articulos_esperados: 16   # contados a mano en la página oficial (auditoría del chunking)
+     vigencia:
+       estado: vigente         # vigente | modificada | derogada | desconocida (sin verificar)
+       modificada_por: []      # nombres de las normas que la modifican
+       derogada_por: null      # id de la norma que la deroga (tiene que estar en el corpus)
+       verificado: 2026-12-11  # fecha en que lo comprobaste vos
+       fuente: <URL oficial>
+       nota: ""                # derogación parcial → aclarar artículos
    ```
 2. **Cadenas de vigencia** por tema (por ejemplo, acceso de excepción: 10401/2016 → 10874/2017 →
    4616/2019 → ¿régimen 2025?), en `docs/vigencia.md`: qué norma rige hoy, qué artículos cambiaron y la
@@ -50,7 +56,7 @@ de la empresa.
    `eval/retrieval.jsonl`: ese set lo aprueba el usuario a mano, como pide el PRD):
    ```json
    {"id": "q001", "pregunta": "...", "tipo": "directa|vigencia|sin_respuesta|termino_tecnico",
-    "norma_esperada": "disp-anmat-4616-2019", "articulo_esperado": "5", "cita_clave": "frase textual del artículo",
+    "norma_esperada": "disp-4616-2019", "articulo_esperado": "5", "cita_clave": "frase textual del artículo",
     "origen": "URL de la pregunta frecuente o guía de ANMAT, o 'redactada'", "supuesto": true, "revisado": false}
    ```
    Mezcla orientativa: ~60 % directas, ~20 % de vigencia (la respuesta cambia según qué norma rige),
