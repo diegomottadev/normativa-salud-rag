@@ -2,8 +2,9 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | Borrador v0.2 (cambio de enfoque) |
-| Fecha | 2026-11-27 |
+| Estado | Borrador v0.3 (requisitos para el impacto, ver [REQUISITOS-IMPACTO.md](REQUISITOS-IMPACTO.md)) |
+| Fecha | 2026-12-11 (v0.2: 2026-11-27) |
+| Base teórica | *Hands-On Large Language Models* (Alammar y Grootendorst), cap. 8 — ver [FUNDAMENTOS.md](FUNDAMENTOS.md) |
 | Caso de negocio | Distribuidora de medicamentos ("la empresa"): distribución, gerenciamiento farmacéutico, drogas huérfanas |
 
 ## 0. Cambio de enfoque (v0.1 → v0.2)
@@ -33,9 +34,14 @@ Un asistente (CLI primero) que:
 - responde en español con **cita textual + norma + artículo + link oficial**;
 - **avisa la vigencia**: si la norma citada fue modificada o derogada, lo dice y muestra cuál la reemplaza;
 - **se abstiene** cuando la normativa indexada no responde la pregunta;
-- detecta **conflictos entre normas** (habitualmente, una que modifica a otra) y los muestra.
+- cuando recupera una norma y la que la modifica, **muestra las dos** y marca cuál prevalece (los conflictos
+  entre normas se tratan como vigencia).
 
 Y un informe de evaluación con métricas reales: es lo que convierte un demo en algo creíble.
+
+**Afirmación central (verificable):** el pipeline del capítulo 8 de *Hands-On LLMs* (búsqueda densa + prompt)
+cita como vigente una norma modificada o derogada X de cada 10 trampas; este sistema, 0 de 10, y se
+reproduce con un comando.
 
 ## 3. Usuarios
 
@@ -50,18 +56,23 @@ Y un informe de evaluación con métricas reales: es lo que convierte un demo en
 
 | Métrica | Objetivo inicial |
 |---|---|
-| Recall@5 (híbrida + rerank) | ≥ 0,85 |
-| Citas válidas (`cita in chunk`) | ≥ 95 % |
-| Abstención correcta | ≥ 80 % |
-| Vigencia correcta (no cita como vigente algo derogado/modificado sin avisar) | 100 % en el set de evaluación |
+| **Trampas de vigencia falladas: baseline ingenuo vs. este sistema** | este = 0/10 |
+| Recall@5 (híbrida + rerank), con MRR y MAP por variante | ≥ 0,85 |
+| nDCG@5 graduado por vigencia (2 vigente / 1 misma norma o modificadora / 0 derogada) | se reporta |
+| Citas válidas (`cita in chunk`, ≥8 palabras) | ≥ 95 % |
+| Abstención correcta | ≥ 90 % |
+| Falsas abstenciones | ≤ 15 % |
+| Latencia p95 por consulta (Mac Intel, sin GPU) | ≤ 15 s en frío; ≤ 2 s con caché para el guion de la demo |
 | Costo | $0 (Groq plan gratis + modelos locales) |
 
-Son objetivos iniciales; se revisan con los primeros números.
+Se publica el número real aunque no llegue al objetivo, con el análisis de fallos. El umbral se calibra en
+el split dev y se reporta en test.
 
-## 5. Corpus inicial (~15–25 normas)
+## 5. Corpus inicial (~12–15 normas, con fecha de corte visible)
 
 Fuente: páginas oficiales `argentina.gob.ar/normativa/nacional/<id>/texto` (+ metadatos de
-modificaciones del dataset Base Infoleg en datos.gob.ar). Pendiente verificar ids y textos vigentes.
+modificaciones del dataset Base Infoleg en datos.gob.ar). Pendiente verificar ids y textos vigentes. Prioridad: la cadena completa de acceso de excepción.
+La demo se arma sobre **Disp. 10401/2016 → Disp. 4616/2019**; el régimen 2025 entra solo si se confirma con fuente oficial.
 
 | Tema | Normas |
 |---|---|
@@ -82,15 +93,17 @@ modificaciones del dataset Base Infoleg en datos.gob.ar). Pendiente verificar id
 4. **Índice:** BM25 + FAISS (`IndexFlatIP`) con `multilingual-e5-small` (prefijos `query:`/`passage:`), fusión, rerank con `bge-reranker-v2-m3`, top 5.
 5. **Respuesta:** chunks con ID (`[c12]`), salida con estado, respuesta, **cita textual**, norma y artículo.
 6. **Verificación:** `cita in chunk` en código. Sin cita verificable, no hay respuesta.
-7. **Vigencia:** si la norma citada tiene `modificada_por`/`derogada_por`, la respuesta lo indica.
-8. **Evaluación:** set de ~40 preguntas con artículo correcto (armado a mano), tabla de ablación, juez LLM sobre ~30 respuestas.
+7. **Vigencia:** la decide el código, no el LLM. Estados `vigente` / `modificada` / `derogada` / `desconocida` (nunca se muestra como vigente). Base por norma + `articulos_afectados` curado a mano para las normas de las trampas; sin ese dato, aviso genérico.
+8. **Evaluación:** set de ~40 preguntas con artículo correcto (≥10 trampas de vigencia, ≥8 sin respuesta), dividido dev/test; **baseline ingenuo** (el pipeline del cap. 8) sobre el mismo set; ablación de recuperación (densa / BM25 / híbrida / + rerank) y de chunking (por artículo vs. tamaño fijo con overlap); MAP, nDCG y curva del umbral de abstención.
 9. **Operación con cuota:** caché de llamadas al LLM, ejecución reanudable, fallback entre modelos de Groq.
 
 ### Fuera (y por qué)
 
 - **Asesoramiento legal:** el sistema muestra lo que dice la norma con cita; no interpreta casos.
-- **Interfaz web:** después de tener métricas. Cuando se haga, usa el template **Babylon React 9.0.0** (PrimeReact 9, PrimeFlex 3, React 18, react-router 6) y consume la API FastAPI.
-- **Multi-hop / agentic:** se evalúa si aparecen preguntas que encadenan normas y la recuperación simple falla.
+- **Interfaz web:** después de tener métricas (congelada hasta entonces; ningún GIF ni captura sobre datos simulados). Cuando se haga, usa el template **Babylon React 9.0.0** (PrimeReact 9, PrimeFlex 3, React 18, react-router 6) y consume la API FastAPI.
+- **RAG avanzado (rewriting, multi-query, multi-hop, routing, agentic):** cada uno entra solo si falla una pregunta del set por esa causa.
+- **Demo online en vivo:** la demo usa GIF + preguntas de ejemplo con respuestas precalculadas reales.
+- **Conflictos no explicados por una modificación:** fuera del MVP.
 - **Normativa provincial:** solo nacional en el MVP.
 - **Datos internos de la empresa:** fase 2, con autorización.
 - **Fine-tuning de embeddings:** solo si la ablación muestra fallas con términos técnicos.
@@ -99,7 +112,10 @@ modificaciones del dataset Base Infoleg en datos.gob.ar). Pendiente verificar id
 
 - **Fidelidad y vigencia sobre fluidez:** ante la duda, abstenerse.
 - **Aviso visible:** "Información de normativa publicada; no constituye asesoramiento legal."
-- **Reproducibilidad:** `temperature=0`, caché versionada por corpus.
+- **Reproducibilidad:** `temperature=0`, caché versionada por corpus; `uv run normativa eval` en máquina limpia da métricas idénticas.
+- **Reindexado:** el índice guarda modelo + hash del corpus + versión del chunking y se reconstruye si cambian.
+- **Trazabilidad:** cada respuesta registra modelo, versión del prompt, hash del corpus y chunk_ids.
+- **Latencia:** ver sección 4.
 - **Uso respetuoso de la fuente:** `Crawl-delay` de 10 s, solo las normas del corpus, User-Agent genérico.
 - **Portabilidad:** Mac Intel sin GPU (Python 3.12, torch 2.2.2). Stack completo: [STACK.md](STACK.md).
 
@@ -122,14 +138,15 @@ modificaciones del dataset Base Infoleg en datos.gob.ar). Pendiente verificar id
 | 1. Corpus | Lista de normas con ids verificados + ingesta + chunking por artículo | Corpus descargado y en chunks |
 | 2. Recuperación | Índice + set de evaluación + tabla de ablación | Tabla con números reales |
 | 3. Respuesta | Respuesta con cita + verificación + vigencia | Métricas de generación medidas |
-| 4. Pitch | README con métricas + demo de 60 s + propuesta para atención a pacientes | Presentado |
+| 4. Pitch | README con la tabla "ingenuo vs. este" + GIF real de 60 s + `reports/eval.md` + propuesta para atención a pacientes | Los tres publicados con números reales |
 | 5. (Opcional) Datos internos | Procedimientos de atención a pacientes, con autorización | Aprobado |
 
 ## 10. Preguntas abiertas
 
 - ¿Qué preguntas reales recibe el área regulatoria o atención a pacientes? (para el set de evaluación)
 - ¿Hay texto actualizado (consolidado) disponible para todas las normas del corpus?
-- ¿El régimen de acceso de excepción de 2025 reemplazó a la Disp. 4616/2019?
+- ¿El régimen de acceso de excepción de 2025 reemplazó a la Disp. 4616/2019? (No bloquea la demo.)
+- ¿Qué artículos de la 10401/2016 modificó exactamente la 4616/2019? (Para `articulos_afectados`.)
 - ¿`multilingual-e5-small` o `bge-m3`? Se decide con la ablación.
 
 ## 11. Resultado de la fase 0 (2026-11-27)
@@ -139,3 +156,12 @@ modificaciones del dataset Base Infoleg en datos.gob.ar). Pendiente verificar id
 - Otro sitio relacionado no responde y la búsqueda web no devuelve información adicional.
 - Fuente alternativa verificada: `argentina.gob.ar/normativa` permite rastreo (`Crawl-delay: 10`);
   normas de 1.000–4.000 palabras; una página devolvió error 500.
+
+## 12. Decisiones del 2026-12-11
+
+Resultado del debate PO × analista funcional ([REQUISITOS-IMPACTO.md](REQUISITOS-IMPACTO.md)), aprobado por Diego:
+
+1. La demo se arma sobre la cadena **10401/2016 → 4616/2019**; el régimen 2025 no la bloquea.
+2. **Sin demo online en vivo:** GIF + preguntas de ejemplo con respuestas precalculadas reales.
+3. Se cura a mano **`articulos_afectados`** para las normas de las trampas de vigencia.
+4. La tabla de cobertura del capítulo 8 sale del README y pasa a [FUNDAMENTOS.md](FUNDAMENTOS.md).

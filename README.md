@@ -7,6 +7,21 @@ a medicamentos, enfermedades poco frecuentes, distribución, trazabilidad, psico
 > Un RAG común cita con seguridad un artículo que ya no rige. Este no: o muestra la cita verificable
 > y su vigencia, o se abstiene.
 
+## Resultado central
+
+El baseline es el pipeline del capítulo 8 de *Hands-On Large Language Models* (búsqueda densa + prompt
+con contexto). Las dos versiones se corren sobre el mismo set, que incluye trampas de vigencia: preguntas
+cuya respuesta "obvia" es una norma modificada o derogada.
+
+| | Pipeline del capítulo (baseline) | Este sistema |
+| --- | --- | --- |
+| Trampas de vigencia falladas | X / 10 | objetivo 0 / 10 |
+| Citas verificadas literalmente | — | objetivo ≥ 95 % |
+| Abstención correcta / falsas abstenciones | no se abstiene | objetivo ≥ 90 % / ≤ 15 % |
+
+> **En construcción:** la tabla se completa con números reales al terminar la fase 3, y se regenera con
+> `uv run normativa eval`. Hasta entonces no hay GIF ni demo: la web usa datos simulados.
+
 Requisitos del producto: [docs/PRD.md](docs/PRD.md). Caso de negocio: una distribuidora de
 medicamentos (gerenciamiento farmacéutico, drogas huérfanas).
 
@@ -27,6 +42,31 @@ medicamentos (gerenciamiento farmacéutico, drogas huérfanas).
 **Cita textual + verificación con `in`.** Gratis, determinística y sin gastar cuota: reemplaza a un juez
 LLM para el chequeo principal. Sin cita verificable, no hay respuesta.
 
+## Evaluación
+
+- `eval/retrieval.jsonl`: ~40 preguntas con el artículo correcto, armadas a mano y verificadas contra la
+  fuente oficial. Al menos 10 **trampas de vigencia** y 8 preguntas **sin respuesta** en el corpus.
+  Split dev (calibración del umbral y del prompt) / test (se reporta). Set armado por el autor, sin
+  preguntas reales de usuarios.
+- **Recuperación:** ablación densa / BM25 / híbrida / híbrida + rerank, con Recall@5, MRR y MAP, más
+  **nDCG@5 graduado por vigencia** (2 = artículo vigente, 1 = misma norma o la que la modifica,
+  0 = versión derogada). Ablación de chunking: por artículo vs. tamaño fijo con overlap.
+- **Generación:** citas verificadas (`cita in chunk`), abstención correcta y falsas abstenciones (umbral
+  elegido con una curva), vigencia correcta, citation recall y faithfulness con juez LLM sobre una muestra.
+- **Informe:** `reports/eval.md`, con intervalos por bootstrap, latencia por etapa en CPU y los fallos
+  analizados.
+
+## Fundamentos
+
+El proyecto aplica el capítulo 8 (*Semantic Search and RAG*) de *Hands-On Large Language Models*
+(Alammar y Grootendorst) a textos legales, el dominio que el propio libro marca como difícil para la
+búsqueda densa, y le agrega lo que el capítulo no modela: **el tiempo** (vigencia).
+
+[docs/FUNDAMENTOS.md](docs/FUNDAMENTOS.md) tiene la cobertura del capítulo con páginas, las figuras del
+libro reproducidas con datos propios y las decisiones frente al libro: FAISS sin base vectorial, citas
+verificadas en código en lugar de las nativas de Cohere, Groq en lugar de Phi-3 local, pipeline sin
+LangChain y sin RAG avanzado hasta que el set lo pida.
+
 ## Qué robamos (y cómo lo simplificamos)
 
 | De | Idea | Nuestra versión |
@@ -37,40 +77,10 @@ LLM para el chequeo principal. Sin cita verificable, no hay respuesta.
 | Intercom Fin | Detectar contenido contradictorio | Conflictos entre normas → casi siempre una modifica a otra → vigencia |
 | Kapa.ai / Inkeep | Agrupar preguntas sin respuesta | Lista de preguntas sin cobertura en el corpus (qué normas sumar) |
 
-## Cobertura del capítulo 8 (Hands-On Large Language Models)
-
-| Concepto | Dónde |
-| --- | --- |
-| Dense retrieval + FAISS (`IndexFlatIP`) | `index.py` |
-| Embeddings asimétricos (`query:` / `passage:` en e5) | `index.py` |
-| Chunking: por artículo vs. tamaño fijo + overlap | `ingest.py` + ablación |
-| Búsqueda híbrida (BM25 + densa) | `index.py` |
-| Reranking con cross-encoder | `index.py` |
-| "Siempre devuelve algo" → umbral + abstención | `answer.py` |
-| Plantilla de prompt + generación anclada con citas | `answer.py` + `prompts/` |
-| Filtrado por metadatos (vigencia, organismo, año) | `index.py` |
-| Evaluación de recuperación: Recall@5, MRR, nDCG@5, MAP | `eval/` |
-| Citation precision (verificación `in` + juez LLM sobre una muestra) | `eval/` |
-
-**Fuera a propósito:** multi-hop y agentic (solo si aparecen preguntas que encadenan normas y la
-recuperación simple falla), fine-tuning de embeddings (solo si la ablación muestra fallas con términos
-como RAEM-NR o GLN), query rewriting (solo si la evaluación lo pide), base vectorial (cientos de chunks:
-FAISS exacto alcanza).
-
-## Evaluación
-
-- `eval/retrieval.jsonl`: ~40 preguntas con el artículo correcto, armado a mano. Incluye preguntas
-  **sin respuesta** en el corpus y preguntas sobre **normas modificadas**.
-- Tabla de ablación (resultado central):
-
-| Variante | Recall@5 | MRR | nDCG@5 |
-| --- | --- | --- | --- |
-| Solo densa | – | – | – |
-| Solo BM25 | – | – | – |
-| Híbrida | – | – | – |
-| Híbrida + rerank | – | – | – |
-
-- Generación: % citas válidas, abstención correcta, vigencia correcta, juez LLM sobre ~30 respuestas.
+**Fuera a propósito:** query rewriting, multi-query, multi-hop, routing y agentic RAG (cada uno entra
+solo si falla una pregunta del set por esa causa), fine-tuning de embeddings (solo si la ablación muestra
+fallas con términos como RAEM-NR o GLN), base vectorial (cientos de chunks: FAISS exacto alcanza) y demo
+online en vivo (GIF + respuestas precalculadas reales).
 
 ## Estructura
 
@@ -83,7 +93,9 @@ src/normativa_salud_rag/
 data/            # normas descargadas y chunks (no se versiona)
 eval/            # sets de evaluación + PROMPTS_LOG.md
 docs/PRD.md      # requisitos del producto
-.claude/agents/  # subagentes: rag-prompt-engineer, curador-normativo
+docs/REQUISITOS-IMPACTO.md  # debate PO × analista funcional: MVP, RF/RN, vidriera
+docs/FUNDAMENTOS.md         # base en el capítulo 8 de Hands-On LLMs
+.claude/agents/  # subagentes: rag-prompt-engineer, curador-normativo, product-owner, analista-funcional
 .claude/skills/  # skills de rol: analista-producto, ingeniero-rag
 ```
 

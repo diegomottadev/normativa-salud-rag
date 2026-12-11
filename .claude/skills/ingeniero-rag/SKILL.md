@@ -73,21 +73,25 @@ Si querés cambiar una de estas decisiones, proponelo con la medición que lo ju
 
 ## Cobertura del capítulo 8 (Hands-On LLMs) — todo tiene que poder señalarse en el código
 
+Base teórica completa, con páginas, figuras reproducidas y decisiones frente al libro: `docs/FUNDAMENTOS.md`.
+Las filas marcadas *(además del libro)* son prácticas estándar que el capítulo 8 **no** trae: no las
+atribuyas al libro en el README ni en el informe.
+
 | Concepto del capítulo | Dónde y cómo |
 |---|---|
 | Dense retrieval, bi-encoder, k vecinos | `index.py`. Coseno = L2 con vectores normalizados: explicá por qué `IndexFlatIP` |
-| Embeddings asimétricos | Prefijos `query:` / `passage:`; mismo modelo al indexar y consultar |
+| Embeddings asimétricos *(además del libro: convención de e5)* | Prefijos `query:` / `passage:`; mismo modelo al indexar y consultar |
 | Reindexar si cambia el modelo | El índice guarda `modelo + hash del corpus + versión del chunking`; si no coincide, se reconstruye |
 | Chunking (estrategias y overlap) | **Ablación de chunking:** por artículo vs. tamaño fijo con overlap (p. ej. 300 tokens / 50) vs. artículo sin prefijo de ruta |
 | Búsqueda léxica BM25 e híbrida | Ablación: solo densa / solo BM25 / híbrida / híbrida + rerank |
 | Reranking (cross-encoder, 2 etapas) | Solo sobre los top-N de la etapa 1; documentá el bi-encoder vs. el cross-encoder en el README |
 | "Siempre devuelve algo" → umbral | Umbral elegido con una curva sobre el set (abstención correcta vs. respuestas perdidas), no a ojo |
 | FAISS vs. base vectorial | Justificado en el README: índice estático de cientos de chunks; los filtros por metadatos se aplican en Python |
-| Grounded generation + plantilla | `answer.py` + `prompts/`; pocos chunks al LLM (top 3–5) por el *lost in the middle* |
+| Grounded generation + plantilla | `answer.py` + `prompts/`; pocos chunks al LLM (top 3–5) — *lost in the middle* es además del libro por el *lost in the middle* |
 | Citas | Sin citas nativas en Groq: IDs `[cN]` + frase textual verificada en código |
-| Métricas de recuperación | **Recall@5, MRR, MAP y nDCG@5**, implementadas a mano en `eval/metricas.py`, con tests contra el ejemplo de AP del libro |
+| Métricas de recuperación | **MAP y nDCG@5** (del libro) + **Recall@5 y MRR** *(además del libro)*, implementadas a mano en `eval/metricas.py`, con tests contra el ejemplo de AP del libro |
 | Evaluación de RAG | **Citation precision** (`in` + juez), **citation recall** (afirmaciones respaldadas), **faithfulness** y **answer relevance** con juez LLM sobre una muestra; fluidez y utilidad, revisión humana de ~10 respuestas |
-| Depurar el retriever primero | Cada fallo se clasifica: ¿el chunk correcto estaba en el top-k? Si no → recuperación; si sí → generación |
+| Depurar el retriever primero *(además del libro)* | Cada fallo se clasifica: ¿el chunk correcto estaba en el top-k? Si no → recuperación; si sí → generación |
 | Fine-tuning de embeddings | Solo si la ablación muestra fallas con términos del dominio; dejá el criterio escrito |
 | RAG avanzado (rewriting → multi-query → multi-hop → routing → agentic) | **Fuera a propósito.** Cada escalón entra solo si aparecen preguntas del set que fallan por eso, con el caso que lo demuestra |
 
