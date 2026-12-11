@@ -1,0 +1,21 @@
+{
+  "board": {
+    "id": "6b1c15b245a9ec858218f257",
+    "url": "https://trello.com/b/emMT9uv9",
+    "name": "normativa-salud-rag"
+  },
+  "lists": {
+    "Backlog": "6b1c15b476eaa31920e48639",
+    "Listo para empezar": "6b1c15b55442bd90f171e8d2",
+    "En curso": "6b1c15b535282d29367e3540",
+    "Revisión": "6b1c15b67c4ed6241f960b9b",
+    "Esperando a Diego": "6b1c15b65b298fdb646c3ece",
+    "Hecho": "6b1c15b6e7ffc136262f08c2",
+    "Bloqueado": "6b1c15b708cd120ad43c3244"
+  },
+  "wip": {
+    "Listo para empezar": 3,
+    "En curso": 1,
+    "Revisión": 2
+  }
+}

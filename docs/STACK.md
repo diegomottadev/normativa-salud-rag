@@ -173,6 +173,11 @@ addopts = "-m 'not red'"
     evaluación usá caché de scores del reranker (clave: modelo + consulta + id de chunk) para no
     recalcularlos en cada corrida. Si la latencia por consulta sigue siendo inaceptable para la demo,
     el plan B es ONNX (sección 4).
+- **OpenMP duplicado (macOS):** torch, faiss-cpu y scikit-learn traen cada uno su `libomp`. Con e5 y
+  el reranker cargados en el mismo proceso, Python muere con `Segmentation fault` (cada modelo solo
+  funciona). Se evita con `OMP_NUM_THREADS=1` fijado **antes** de importar torch o faiss: lo hace
+  `tests/conftest.py`, y el código de la aplicación tiene que hacer lo mismo en su punto de entrada.
+  Medir en la ablación si un solo hilo encarece la latencia del reranker.
 - **Primera ejecución:** descarga ~0,5 GB (e5-small) + ~2,3 GB (reranker) a `HF_HOME`. Hacelo una vez,
   no en los tests.
 

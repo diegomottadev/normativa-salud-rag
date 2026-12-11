@@ -1,0 +1,46 @@
+[project]
+name = "normativa-salud-rag"
+version = "0.1.0"
+description = "Asistente de normativa sanitaria argentina con cita textual del artículo y aviso de vigencia"
+readme = "README.md"
+requires-python = "==3.12.*"           # torch 2.2.2 no tiene paquetes para 3.13 en macOS x86_64
+dependencies = [
+    "torch==2.2.2",                    # última versión con paquetes para Mac Intel
+    "numpy<2",                         # torch 2.2.2 está compilado contra numpy 1.x
+    "transformers<5",                  # transformers 5.x rompe con torch 2.2.2 (verificado)
+    "sentence-transformers<6",
+    "faiss-cpu>=1.16",
+    "rank-bm25>=0.2.2",
+    "langchain-groq>=1.2.1",
+    "httpx>=0.29",
+    "tenacity>=9.2",
+    "beautifulsoup4>=4.15",
+    "lxml>=6.2",
+    "pyyaml>=6.0",
+    "pydantic>=2.14",
+    "pydantic-settings>=2.16",
+    "typer>=0.29",
+    "fastapi>=0.165",                  # se usa después de la fase 3
+    "uvicorn>=0.54",
+]
+
+# [project.scripts] normativa = "normativa_salud_rag.cli:app" se agrega cuando exista cli.py (paso 3).
+
+[build-system]
+requires = ["uv_build>=0.13.9,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = ["pytest>=9.2", "pytest-cov>=7.1", "ruff>=0.17"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "red: necesita red o Groq; no corre por defecto",
+    "modelos: carga los modelos locales (lento, ~1 min); no corre por defecto",
+]
+addopts = "-m 'not red and not modelos'"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
