@@ -67,6 +67,8 @@ libro reproducidas con datos propios y las decisiones frente al libro: FAISS sin
 verificadas en código en lugar de las nativas de Cohere, Groq en lugar de Phi-3 local, pipeline sin
 LangChain y sin RAG avanzado hasta que el set lo pida.
 
+Para aprender el proyecto desde cero (en inglés): [docs/fundamentals/](docs/fundamentals/README.md).
+
 ## Qué robamos (y cómo lo simplificamos)
 
 | De | Idea | Nuestra versión |
@@ -95,6 +97,7 @@ eval/            # sets de evaluación + PROMPTS_LOG.md
 docs/PRD.md      # requisitos del producto
 docs/REQUISITOS-IMPACTO.md  # debate PO × analista funcional: MVP, RF/RN, vidriera
 docs/FUNDAMENTOS.md         # base en el capítulo 8 de Hands-On LLMs
+docs/fundamentals/           # curso paso a paso del proyecto (en inglés)
 .claude/agents/  # subagentes: rag-prompt-engineer, curador-normativo, product-owner, analista-funcional
 .claude/skills/  # skills de rol: analista-producto, ingeniero-rag
 ```
