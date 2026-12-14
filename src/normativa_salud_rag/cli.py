@@ -25,6 +25,9 @@ EVAL_MD = DIR_REPORTS / "eval-recuperacion.md"
 EVAL_RESPUESTAS_MD = DIR_REPORTS / "eval-respuestas.md"
 EVAL_INGENUO_MD = DIR_REPORTS / "eval-ingenuo.md"
 DIR_CACHE_LLM = DIR_PROCESSED.parent / "cache" / "llm"
+# Vector de la pregunta y puntajes del releedor. Solo los usan `preguntar` y `buscar`: las
+# evaluaciones miden el tiempo real.
+DIR_CACHE_BUSQUEDA = DIR_PROCESSED.parent / "cache"
 AUDITORIA_MD = DIR_REPORTS / "auditoria-chunking.md"
 
 
@@ -100,6 +103,7 @@ def buscar(
             cargar_chunks(CHUNKS_JSONL),
             DIR_INDEX,
             titulos={i: n.titulo for i, n in normas.items()},
+            cache_busqueda=DIR_CACHE_BUSQUEDA,
         )
     except (FileNotFoundError, ValueError) as e:
         typer.secho(f"ERROR: {e}", fg="red", err=True)
@@ -187,8 +191,12 @@ def evaluar(
     typer.echo(texto)
 
 
-def _asistente(corpus: Path):
-    """Índice + modelo de lenguaje con caché. Sale con un mensaje claro si falta algo."""
+def _asistente(corpus: Path, cache_busqueda: Path | None = None):
+    """Índice + modelo de lenguaje con caché. Sale con un mensaje claro si falta algo.
+
+    `cache_busqueda`: guardar la búsqueda (vector de la pregunta y puntajes del releedor), para
+    repetir preguntas en segundos.
+    """
     from normativa_salud_rag.indice import Indice, cargar_chunks
     from normativa_salud_rag.llm import GroqLLM, LLMConCache, SinClave
     from normativa_salud_rag.respuesta import VERSION_PROMPT, Asistente
@@ -199,7 +207,10 @@ def _asistente(corpus: Path):
     try:
         llm = LLMConCache(GroqLLM(), DIR_CACHE_LLM, VERSION_PROMPT)
         indice = Indice(
-            cargar_chunks(CHUNKS_JSONL), DIR_INDEX, titulos={i: n.titulo for i, n in normas.items()}
+            cargar_chunks(CHUNKS_JSONL),
+            DIR_INDEX,
+            titulos={i: n.titulo for i, n in normas.items()},
+            cache_busqueda=cache_busqueda,
         )
     except (SinClave, FileNotFoundError, ValueError) as e:
         typer.secho(f"ERROR: {e}", fg="red", err=True)
@@ -210,7 +221,7 @@ def _asistente(corpus: Path):
 @app.command()
 def preguntar(pregunta: str, corpus: Path = CORPUS_YAML) -> None:
     """Responde con cita textual verificada, norma, artículo, link y aviso de vigencia."""
-    asistente, _ = _asistente(corpus)
+    asistente, _ = _asistente(corpus, cache_busqueda=DIR_CACHE_BUSQUEDA)
     r = asistente.responder(pregunta)
     typer.echo(formatear_respuesta(r))
 

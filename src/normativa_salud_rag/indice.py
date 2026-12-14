@@ -114,6 +114,53 @@ class Resultado:
     puntaje: float
 
 
+def leer_json(ruta: Path) -> dict:
+    return json.loads(ruta.read_text(encoding="utf-8")) if ruta.exists() else {}
+
+
+def guardar_json(ruta: Path, datos: dict) -> None:
+    """Escribe a un temporal y lo renombra: un corte a mitad de camino no deja el archivo roto."""
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    temporal = ruta.with_suffix(".tmp")
+    temporal.write_text(json.dumps(datos), encoding="utf-8")
+    temporal.replace(ruta)
+
+
+class ReleedorConCache:
+    """Guarda en disco el puntaje de cada par pregunta–artículo (data/cache/rerank.json).
+
+    La relectura es casi todo el tiempo de una pregunta (~1 s por par en la Mac Intel). Con la
+    caché, repetir una pregunta no relee nada y el modelo ni se carga: `cargar` se llama recién
+    cuando falta algún par. La clave incluye la firma del releedor (modelo y tokens), la pregunta y
+    el texto completo del artículo: si cambia cualquiera, el puntaje viejo no se usa.
+    Con `batch_size=1` el puntaje no depende de qué otros pares se leen juntos, así que el guardado
+    es el mismo que daría releer.
+    """
+
+    def __init__(self, cargar, ruta: Path, firma: str):
+        self._cargar = cargar
+        self._modelo: Releedor | None = None
+        self.ruta = ruta
+        self.firma = firma
+        self._puntajes: dict[str, float] = leer_json(ruta)
+
+    def _clave(self, pregunta: str, texto: str) -> str:
+        crudo = f"{self.firma}\x00{pregunta}\x00{texto}".encode()
+        return hashlib.sha256(crudo).hexdigest()
+
+    def predict(self, pares: list[tuple[str, str]], **kwargs) -> np.ndarray:
+        claves = [self._clave(p, t) for p, t in pares]
+        faltan = [j for j, c in enumerate(claves) if c not in self._puntajes]
+        if faltan:
+            if self._modelo is None:
+                self._modelo = self._cargar()
+            nuevos = self._modelo.predict([pares[j] for j in faltan], **kwargs)
+            for j, s in zip(faltan, nuevos, strict=True):
+                self._puntajes[claves[j]] = float(s)
+            guardar_json(self.ruta, self._puntajes)
+        return np.array([self._puntajes[c] for c in claves], dtype=float)
+
+
 class Indice:
     def __init__(
         self,
@@ -122,13 +169,23 @@ class Indice:
         codificador: Codificador | None = None,
         releedor: Releedor | None = None,
         titulos: dict[str, str] | None = None,
+        cache_busqueda: Path | None = None,
     ):
+        """`cache_busqueda`: carpeta donde guardar el vector de cada pregunta y los puntajes del
+        releedor (None = sin caché). Con todo guardado, repetir una pregunta no carga ningún modelo.
+        """
         if not chunks:
             raise ValueError("No hay chunks para indexar. Corré `normativa trocear`.")
         self.chunks = chunks
         self.textos = [texto_para_indice(c, titulos or {}) for c in chunks]
         self.directorio = directorio
         self._codificador = codificador
+        self.cache_busqueda = cache_busqueda
+        self._consultas: dict[str, list[float]] | None = (
+            None if cache_busqueda is None else leer_json(cache_busqueda / "consultas.json")
+        )
+        if releedor is not None and cache_busqueda is not None:
+            releedor = self._con_cache(lambda inyectado=releedor: inyectado)
         self._releedor = releedor
         self.bm25 = BM25Okapi([tokenizar(t) for t in self.textos])
         self._faiss: faiss.Index | None = None
@@ -145,12 +202,23 @@ class Indice:
 
     def releedor(self) -> Releedor:
         if self._releedor is None:
+            self._releedor = self._cargar_releedor()
+        return self._releedor
+
+    def _con_cache(self, cargar) -> ReleedorConCache:
+        return ReleedorConCache(
+            cargar,
+            self.cache_busqueda / "rerank.json",
+            firma=f"{MODELO_RERANKER}|{MAX_TOKENS_RERANK}",
+        )
+
+    def _cargar_releedor(self) -> Releedor:
+        def cargar() -> Releedor:
             from sentence_transformers import CrossEncoder
 
-            self._releedor = CrossEncoder(
-                MODELO_RERANKER, max_length=MAX_TOKENS_RERANK, device="cpu"
-            )
-        return self._releedor
+            return CrossEncoder(MODELO_RERANKER, max_length=MAX_TOKENS_RERANK, device="cpu")
+
+        return cargar() if self.cache_busqueda is None else self._con_cache(cargar)
 
     # --- índice denso persistido ---
 
@@ -212,11 +280,22 @@ class Indice:
 
     def _lista_densa(self, pregunta: str, n: int) -> list[tuple[int, float]]:
         indice = self.densa()
-        consulta = self.codificador().encode(
+        puntajes, ids = indice.search(self._vector_consulta(pregunta), n)
+        return [(int(i), float(s)) for i, s in zip(ids[0], puntajes[0], strict=True) if i >= 0]
+
+    def _vector_consulta(self, pregunta: str) -> np.ndarray:
+        """El vector de la pregunta; con caché, guardado en disco para no cargar el modelo."""
+        clave = hashlib.sha256(f"{MODELO_EMBEDDINGS}\x00{pregunta}".encode()).hexdigest()
+        if self._consultas is not None and clave in self._consultas:
+            return np.asarray([self._consultas[clave]], dtype="float32")
+        vector = self.codificador().encode(
             [f"query: {pregunta}"], normalize_embeddings=True, show_progress_bar=False
         )
-        puntajes, ids = indice.search(np.asarray(consulta, dtype="float32"), n)
-        return [(int(i), float(s)) for i, s in zip(ids[0], puntajes[0], strict=True) if i >= 0]
+        vector = np.asarray(vector, dtype="float32")
+        if self._consultas is not None:
+            self._consultas[clave] = [float(x) for x in vector[0]]
+            guardar_json(self.cache_busqueda / "consultas.json", self._consultas)
+        return vector
 
     def candidatos(self, pregunta: str) -> list[int]:
         """Los que relee el reranker: cada búsqueda aporta los suyos, así ninguna tapa a la otra."""

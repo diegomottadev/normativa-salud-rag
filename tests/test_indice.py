@@ -11,6 +11,7 @@ import pytest
 
 from normativa_salud_rag.indice import (
     Indice,
+    ReleedorConCache,
     cargar_chunks,
     huella,
     rrf,
@@ -217,3 +218,73 @@ def test_real_pregunta_con_otras_palabras(indice_real):
     """Ni "veterinario" ni "estupefaciente" aparecen en la pregunta."""
     r = indice_real.buscar("¿Puede un médico de animales recetar morfina?", modo="rerank")
     assert r[0].chunk.chunk_id == "ley-17818:art-21"
+
+
+# --- caché de la relectura ---
+
+
+class ReleedorContador(ReleedorFalso):
+    def __init__(self):
+        self.pares_leidos = 0
+
+    def predict(self, pares, **kw):
+        self.pares_leidos += len(pares)
+        return super().predict(pares, **kw)
+
+
+def test_la_cache_devuelve_el_mismo_puntaje_sin_releer(tmp_path):
+    real = ReleedorContador()
+    cache = ReleedorConCache(lambda: real, tmp_path / "rerank.json", firma="m|256")
+    pares = [("acceso de excepción", "acceso de excepción a medicamentos"), ("a", "b c")]
+    primero = cache.predict(pares)
+    segundo = ReleedorConCache(lambda: real, tmp_path / "rerank.json", firma="m|256").predict(pares)
+    assert real.pares_leidos == 2
+    assert list(primero) == list(segundo)
+
+
+def test_la_cache_no_carga_el_modelo_si_tiene_todo(tmp_path):
+    ReleedorConCache(ReleedorFalso, tmp_path / "r.json", firma="m").predict([("a", "a b")])
+
+    def no_cargar():
+        raise AssertionError("no debía cargar el modelo")
+
+    assert list(ReleedorConCache(no_cargar, tmp_path / "r.json", firma="m").predict([("a", "a b")]))
+
+
+def test_la_cache_solo_relee_los_pares_nuevos(tmp_path):
+    real = ReleedorContador()
+    cache = ReleedorConCache(lambda: real, tmp_path / "r.json", firma="m")
+    cache.predict([("a", "x"), ("a", "y")])
+    r = cache.predict([("a", "y"), ("a", "a z"), ("a", "x")])
+    assert real.pares_leidos == 3
+    assert list(r) == [0.0, 1.0, 0.0]
+
+
+def test_otra_configuracion_del_releedor_no_usa_la_cache(tmp_path):
+    real = ReleedorContador()
+    ReleedorConCache(lambda: real, tmp_path / "r.json", firma="m|256").predict([("a", "a")])
+    ReleedorConCache(lambda: real, tmp_path / "r.json", firma="m|512").predict([("a", "a")])
+    assert real.pares_leidos == 2
+
+
+def test_el_indice_con_cache_da_los_mismos_resultados(tmp_path):
+    sin = Indice(CHUNKS, tmp_path / "a", CodificadorFalso(), ReleedorFalso())
+    con = Indice(
+        CHUNKS, tmp_path / "b", CodificadorFalso(), ReleedorFalso(), cache_busqueda=tmp_path
+    )
+    q = "receta electrónica de estupefacientes"
+    esperado = [(r.chunk.chunk_id, r.puntaje) for r in sin.buscar(q)]
+    for _ in range(2):
+        assert [(r.chunk.chunk_id, r.puntaje) for r in con.buscar(q)] == esperado
+
+
+def test_el_vector_de_la_pregunta_se_guarda(tmp_path):
+    q = "receta electrónica de estupefacientes"
+    a = Indice(CHUNKS, tmp_path / "i", CodificadorFalso(), ReleedorFalso(), cache_busqueda=tmp_path)
+    esperado = [(r.chunk.chunk_id, r.puntaje) for r in a.buscar(q, modo="densa")]
+    a.buscar(q)
+    antes = CodificadorFalso.llamadas
+    b = Indice(CHUNKS, tmp_path / "i", CodificadorFalso(), ReleedorFalso(), cache_busqueda=tmp_path)
+    assert [(r.chunk.chunk_id, r.puntaje) for r in b.buscar(q, modo="densa")] == esperado
+    b.buscar(q)
+    assert CodificadorFalso.llamadas == antes

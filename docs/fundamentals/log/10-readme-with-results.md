@@ -1,6 +1,6 @@
 # 10. The front page shows the real results
 
-**Status:** done (2026-12-14), waiting for your commit. Trello card #15.
+**Status:** done (2026-12-14), commit `0fde56c`. Trello card #15.
 
 ## What was asked
 

@@ -36,4 +36,5 @@ you did not see.
 | 07 | [Answer with a verified citation and a validity warning](07-answer-with-citation.md) | Done (commit `7241a46`) |
 | 08 | [A faster reranker, measured carefully](08-faster-reranker.md) | Done (commit `79af18a`) |
 | 09 | [The naive assistant versus this one: validity traps](09-naive-baseline.md) | Done (commit `a06ca6c`) |
-| 10 | [The front page shows the real results](10-readme-with-results.md) | Done, waiting for your commit |
+| 10 | [The front page shows the real results](10-readme-with-results.md) | Done (commit `0fde56c`) |
+| 11 | [A repeated question answers in 3 seconds](11-cache-the-search.md) | Done, waiting for your commit |

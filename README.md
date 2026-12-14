@@ -66,8 +66,9 @@ Medidas sobre el split test (36 preguntas que no se usaron para ajustar nada). D
 | El artículo correcto está entre los 5 primeros | 72 % | 85 % ❌ |
 | Tiempo por pregunta (Mac Intel, sin GPU) | 16 s típico, 28 s el peor | 15 s el peor ❌ |
 
-La caché guarda solo la respuesta del modelo: la búsqueda local se repite en cada pregunta y es la que
-consume casi todo el tiempo. Por eso, aun con caché, una pregunta tarda lo mismo.
+Una pregunta ya hecha (por ejemplo, las del guion de la demo) tarda **3 s** en total, con la misma
+respuesta: se guardan la respuesta del modelo, el vector de la pregunta y los puntajes del releedor, y
+no se carga ningún modelo. Casi todo ese tiempo es arrancar torch y faiss.
 
 ## Cómo funciona
 
@@ -106,13 +107,15 @@ uv run pytest                        # pruebas rápidas, con modelos falsos
 ```
 
 Cada llamada al modelo queda en caché (`data/cache/llm/`): repetir una evaluación no gasta cuota.
+`preguntar` y `buscar` guardan además la búsqueda (`data/cache/`); las evaluaciones no, para medir
+el tiempo real.
 
 ## Qué falta
 
 - **Video de la demo** (60 s) sobre respuestas reales.
 - Que el asistente responda "¿sigue vigente X?" con los datos del corpus, sin pasar por el modelo.
 - Una cita por cada afirmación: hoy el modelo a veces agrega un dato de otro artículo sin citarlo.
-- Bajar el tiempo por pregunta a 15 s, y a 2 s para las preguntas de la demo (guardando también la búsqueda).
+- Bajar el tiempo de una pregunta nueva a 15 s.
 - Ablación del troceo (por artículo vs. tamaño fijo), intervalos por bootstrap y juez LLM.
 - Interfaz web (`web/`, template Babylon React): existe, pero todavía usa datos simulados.
 

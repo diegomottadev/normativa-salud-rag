@@ -88,8 +88,9 @@ asistente se abstiene. El 94 % mide al modelo, no lo que ve el usuario.
 
 El reranker es casi todo el tiempo: relee hasta 12 candidatos de hasta 256 tokens en CPU (Mac Intel, sin
 GPU). Recortarlo a 256 tokens bajó un 19 % el tiempo por par sin cambiar los aciertos (bitácora 08).
-La caché guarda la respuesta del modelo, no la búsqueda: con caché, una pregunta tarda casi lo mismo.
-El objetivo de 2 s para la demo requiere guardar también la búsqueda.
+Para preguntas ya hechas, `preguntar` guarda también la búsqueda (vector de la pregunta y puntajes del
+releedor): repetirla tarda 3 s en total, de los cuales 2,9 s son cargar torch y faiss (bitácora 11).
+Las evaluaciones no usan esa caché, así que los tiempos de esta tabla son los de una pregunta nueva.
 
 ## Lo que este informe no tiene todavía
 
