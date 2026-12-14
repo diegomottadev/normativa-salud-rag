@@ -71,15 +71,15 @@ el split dev y se reporta en test.
 ## 5. Corpus inicial (~12–15 normas, con fecha de corte visible)
 
 Fuente: páginas oficiales `argentina.gob.ar/normativa/nacional/<id>/texto` (+ metadatos de
-modificaciones del dataset Base Infoleg en datos.gob.ar). Ids y vigencia verificados en `data/corpus.yaml` (5 normas al 2026-12-11; el resto, pendiente). Prioridad: la cadena completa de acceso de excepción.
+modificaciones del dataset Base Infoleg en datos.gob.ar). Ids y vigencia verificados en `data/corpus.yaml`: 15 normas al 2026-12-13 (las de la tabla, salvo las dos marcadas como fuera). Prioridad: la cadena completa de acceso de excepción.
 La demo se arma sobre la cadena **Disp. 10401/2016 → derogada por Disp. 10874/2017 → derogada por Disp. 4616/2019 (vigente)**: dos derogaciones seguidas, verificadas en los textos oficiales (art. 16 de la 10874/2017 y art. 14 de la 4616/2019). El régimen 2025 entra solo si se confirma con fuente oficial; al 2026-12-11 Infoleg no registra cambios en la 4616/2019.
 
 | Tema | Normas |
 |---|---|
 | Marco general | Ley 16.463 (medicamentos), Decreto 150/92, Ley 17.565 (farmacia) |
 | Enfermedades poco frecuentes | Ley 26.689, Decreto 794/2015, Res. 641/2021 (listado) |
-| Acceso de excepción (ex uso compasivo) | Disp. 10401/2016 (RAEM), Disp. 10874/2017 (RAEM-NR), Disp. 4616/2019, régimen 2025 (a confirmar) |
-| Distribución | Disp. 7038/2015 (tránsito interjurisdiccional), Disp. 2069/2018 (BPD), Disp. 72/2026 (validez de certificados) |
+| Acceso de excepción (ex uso compasivo) | Disp. 10401/2016 (RAEM), Disp. 10874/2017 (RAEM-NR), Disp. 4616/2019; régimen 2025: **fuera** (Infoleg no lo registra al 2026-12-11) |
+| Distribución | Disp. 7038/2015 (tránsito interjurisdiccional), Disp. 2069/2018 (BPD); Disp. 72/2026: **fuera** (da de baja a firmas puntuales; su anexo está solo en el Boletín Oficial) |
 | Trazabilidad | Res. MS 435/2011, Disp. 3683/2011 |
 | Sustancias controladas | Ley 17.818 (estupefacientes), Ley 19.303 (psicotrópicos) |
 

@@ -99,6 +99,7 @@ def auditoria(normas: list[Norma], chunks: list[Chunk]) -> list[dict]:
                 "obtenidos": len(arts),
                 "consecutivos": arts == list(range(1, len(arts) + 1)),
                 "chunks": len(propios),
+                "intercalados": len({(c.articulo, c.sufijo) for c in propios if c.sufijo}),
                 "divididos": len({c.articulo for c in propios if c.parte and c.tipo == "articulo"}),
                 "anexos": len(
                     {c.chunk_id.split(":")[1] for c in propios if ":anexo-" in c.chunk_id}
@@ -116,7 +117,7 @@ def informe_auditoria(filas: list[dict]) -> str:
         "",
         (
             f"Fecha: {date.today().isoformat()} · Versión del chunking: `{VERSION_CHUNKING}` · "
-            "Requisito: RF-02 (chunks = artículos en 5 normas auditadas)."
+            "Requisito: RF-02 (chunks = artículos en todas las normas auditadas)."
         ),
         "",
         (
@@ -125,15 +126,16 @@ def informe_auditoria(filas: list[dict]) -> str:
         ),
         "",
         (
-            "| Norma | Texto | Artículos esperados | Obtenidos | Consecutivos | Chunks | "
+            "| Norma | Texto | Artículos esperados | Obtenidos | Consecutivos | Intercalados (bis) | Chunks | "
             "Artículos divididos | Anexos con texto | Notas Infoleg | Resultado |"
         ),
-        "|---|---|---|---|---|---|---|---|---|---|",
+        "|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for f in filas:
         lineas.append(
             f"| {f['norma']} | {f['texto']} | {f['esperados']} | {f['obtenidos']} | "
-            f"{'sí' if f['consecutivos'] else 'no'} | {f['chunks']} | {f['divididos']} | "
+            f"{'sí' if f['consecutivos'] else 'no'} | {f['intercalados']} | {f['chunks']} | "
+            f"{f['divididos']} | "
             f"{f['anexos']} | {f['notas']} | {'✅' if f['ok'] else '❌'} |"
         )
     total_ok = sum(f["ok"] for f in filas)

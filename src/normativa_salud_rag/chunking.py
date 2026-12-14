@@ -14,6 +14,17 @@ Un encabezado de artículo solo se acepta si su número es el siguiente esperado
 mención como "Artículo 5 de la ley" al comienzo de una línea no corta el texto. Si un encabezado no se
 reconoce, los siguientes tampoco y el artículo se pierde: la auditoría (esperados vs. obtenidos) lo
 muestra.
+
+Formatos sumados con las leyes de la tarea 04 (cada uno tiene su caso en tests/fixtures):
+- "Artículo 21 bis.-": un artículo intercalado es su propio chunk (`art-21-bis`), no parte del 21;
+- un encabezado mal numerado en la fuente (Ley 17.565: "Artículo 17." entre el 46 y el 48) se acepta
+  como el esperado solo si tiene forma de encabezado (número seguido de "." o guion) y el siguiente
+  encabezado es el esperado + 1;
+- una nota de Infoleg que ocupa varios párrafos sigue hasta que cierra su paréntesis;
+- los "TITULO II — De las Droguerías" son un nivel arriba del capítulo: un título nuevo cierra el
+  capítulo anterior, así la ruta no arrastra un capítulo que ya terminó;
+- las listas anexas de sustancias ("ENUMERACION DE LOS ESTUPEFACIENTES INCLUIDOS EN LA LISTA I") son
+  anexos propios, aunque no digan "ANEXO".
 """
 
 import re
@@ -23,7 +34,7 @@ from bs4 import BeautifulSoup
 
 from normativa_salud_rag.modelos import Chunk, Norma
 
-VERSION_CHUNKING = "articulo-v1"
+VERSION_CHUNKING = "articulo-v2"
 LIMITE_PALABRAS = 400
 
 MARCA_INICIO = re.compile(r"^Texto (original|actualizado) de la norma$")
@@ -36,7 +47,20 @@ RE_PUBLICACION = re.compile(r"^e\.\s*\d{2}/\d{2}/\d{4}")
 RE_ARTICULO = re.compile(r"^(?:ART[IÍ]CULO|Art[ií]culo|ART\.|Art\.)\s*(\d+)\s*(?:[°º]|(?!\d))")
 RE_ARTICULO_PARTIDO = re.compile(r"^(?:ART[IÍ]CULO|Art[ií]culo|ART|Art)\.?$")
 RE_ANEXO = re.compile(r"^ANEXO\s+([IVXLC]+|\d+)\b", re.IGNORECASE)
+RE_TITULO = re.compile(r"^T[IÍ]TULO\s+[IVXLC\d]+\b", re.IGNORECASE)
 RE_CAPITULO = re.compile(r"^CAP[IÍ]TULO\s+[IVXLC\d]+\b", re.IGNORECASE)
+RE_BIS = re.compile(
+    r"^(?:ART[IÍ]CULO|Art[ií]culo|ART\.|Art\.)\s*(\d+)\s*[°º]?\s*(bis|ter|qu[aá]ter)\b",
+    re.IGNORECASE,
+)
+# Forma estricta de encabezado (número y después punto o guion): la usa la regla del mal numerado.
+RE_ENCABEZADO_ESTRICTO = re.compile(
+    r"^(?:ART[IÍ]CULO|Art[ií]culo|ART\.|Art\.)\s*(\d+)\s*[°º]?\s*(?:\.-|\.|-|—|–)"
+)
+RE_LISTAS = re.compile(r"^LISTAS$")
+RE_LISTA = re.compile(
+    r"^ENUMERACI[OÓ]N DE (?:LOS|LAS) .{0,60}INCLUID[OA]S EN LA LISTA\s+([IVX]+)\b"
+)
 RE_INCISO = re.compile(r"^(?:[a-zñ]|\d{1,2})\)\s")
 
 
@@ -88,6 +112,7 @@ def _unir_encabezados_partidos(lineas: list[str]) -> list[str]:
 class _Seccion:
     tipo: str  # considerandos | articulo | anexo
     articulo: int | None = None
+    sufijo: str | None = None  # bis, ter…
     anexo: str | None = None
     capitulo: str | None = None
     lineas: list[str] = field(default_factory=list)
@@ -102,21 +127,64 @@ def trocear(norma: Norma, html: str) -> list[Chunk]:
     anexo_actual: str | None = None
     ultimo_art_anexo = 0
 
+    titulo: str | None = None  # "TITULO IV — De las Sanciones": un nivel arriba del capítulo
+
+    def encabezado() -> str | None:
+        """Título y capítulo vigentes, como tramo de la ruta del chunk."""
+        return " > ".join(x for x in (titulo, capitulo) if x) or None
+
     def cerrar(nueva: _Seccion) -> _Seccion:
         if actual.lineas:
             secciones.append(actual)
         return nueva
 
-    for linea in extraer_lineas(html):
+    lineas = extraer_lineas(html)
+    nota_abierta = 0  # paréntesis sin cerrar de la nota de Infoleg en curso
+    for i, linea in enumerate(lineas):
+        if nota_abierta > 0:
+            actual.notas[-1] += "\n" + linea
+            nota_abierta += linea.count("(") - linea.count(")")
+            continue
         if RE_NOTA_INFOLEG.match(linea):
             actual.notas.append(linea)
+            nota_abierta = linea.count("(") - linea.count(")")
+            continue
+        if RE_LISTAS.match(linea):
+            anexo_actual, ultimo_art_anexo, titulo, capitulo = "lista", 0, None, None
+            actual = cerrar(_Seccion("anexo", anexo="Listas"))
+            actual.lineas.append(linea)
+            continue
+        m_lista = RE_LISTA.match(linea)
+        if m_lista:
+            arrastre = actual.lineas if actual.anexo == "Listas" else []
+            anexo_actual, ultimo_art_anexo = f"lista-{m_lista.group(1)}", 0
+            titulo, capitulo = None, None
+            if arrastre:
+                actual.lineas = []  # el título "LISTAS" pasa a la primera lista
+            actual = cerrar(_Seccion("anexo", anexo=f"Lista {m_lista.group(1)}"))
+            actual.lineas.extend(arrastre + [linea])
+            continue
+        m_bis = RE_BIS.match(linea)
+        if m_bis and anexo_actual is None and int(m_bis.group(1)) == ultimo_art_cuerpo:
+            actual = cerrar(
+                _Seccion(
+                    "articulo",
+                    articulo=ultimo_art_cuerpo,
+                    sufijo=m_bis.group(2).lower(),
+                    capitulo=encabezado(),
+                )
+            )
+            actual.lineas.append(linea)
             continue
         m_anexo = RE_ANEXO.match(linea)
         if m_anexo and len(linea) <= 80 and not linea.endswith("(pdf)"):
             anexo_actual = m_anexo.group(1).upper()
-            ultimo_art_anexo, capitulo = 0, None
+            ultimo_art_anexo, titulo, capitulo = 0, None, None
             actual = cerrar(_Seccion("anexo", anexo=anexo_actual))
             actual.lineas.append(linea)
+            continue
+        if RE_TITULO.match(linea) and len(linea) <= 120:
+            titulo, capitulo = linea, None
             continue
         if RE_CAPITULO.match(linea) and len(linea) <= 120:
             capitulo = linea
@@ -124,15 +192,18 @@ def trocear(norma: Norma, html: str) -> list[Chunk]:
         m_art = RE_ARTICULO.match(linea)
         if m_art:
             n = int(m_art.group(1))
-            if anexo_actual is None and n == ultimo_art_cuerpo + 1:
+            if anexo_actual is None and (
+                n == ultimo_art_cuerpo + 1 or _mal_numerado(lineas, i, ultimo_art_cuerpo)
+            ):
+                n = ultimo_art_cuerpo + 1
                 ultimo_art_cuerpo = n
-                actual = cerrar(_Seccion("articulo", articulo=n, capitulo=capitulo))
+                actual = cerrar(_Seccion("articulo", articulo=n, capitulo=encabezado()))
                 actual.lineas.append(linea)
                 continue
             if anexo_actual is not None and n == ultimo_art_anexo + 1:
                 ultimo_art_anexo = n
                 actual = cerrar(
-                    _Seccion("articulo", articulo=n, anexo=anexo_actual, capitulo=capitulo)
+                    _Seccion("articulo", articulo=n, anexo=anexo_actual, capitulo=encabezado())
                 )
                 actual.lineas.append(linea)
                 continue
@@ -145,18 +216,35 @@ def trocear(norma: Norma, html: str) -> list[Chunk]:
     return chunks
 
 
+def _mal_numerado(lineas: list[str], i: int, ultimo: int) -> bool:
+    """¿La línea i es el artículo ultimo+1 con un número equivocado en la fuente?
+
+    Sí, si tiene forma estricta de encabezado y el próximo encabezado estricto es ultimo+2.
+    """
+    if not RE_ENCABEZADO_ESTRICTO.match(lineas[i]):
+        return False
+    for siguiente in lineas[i + 1 :]:
+        m = RE_ENCABEZADO_ESTRICTO.match(siguiente)
+        if m:
+            return int(m.group(1)) == ultimo + 2
+    return False
+
+
 def _a_chunks(norma: Norma, s: _Seccion) -> list[Chunk]:
     ruta = [norma.nombre]
     if s.capitulo:
         ruta.append(s.capitulo)
+    es_lista = bool(s.anexo and s.anexo.startswith("Lista"))
     if s.anexo:
-        ruta.append(f"Anexo {s.anexo}")
+        ruta.append(s.anexo if es_lista else f"Anexo {s.anexo}")
     id_base = f"{norma.id}"
     if s.anexo:
-        id_base += f":anexo-{s.anexo}"
+        # "Lista I" → "anexo-lista-I": el romano en mayúscula, como en "anexo-I".
+        id_base += ":anexo-" + (f"lista-{s.anexo.split()[-1]}" if es_lista else s.anexo)
     if s.tipo == "articulo":
-        ruta.append(f"Art. {s.articulo}")
-        id_base += f":art-{s.articulo}"
+        sufijo = f" {s.sufijo}" if s.sufijo else ""
+        ruta.append(f"Art. {s.articulo}{sufijo}")
+        id_base += f":art-{s.articulo}" + (f"-{s.sufijo}" if s.sufijo else "")
     elif s.tipo == "considerandos":
         ruta.append("Considerandos")
         id_base += ":considerandos"
@@ -176,6 +264,7 @@ def _a_chunks(norma: Norma, s: _Seccion) -> list[Chunk]:
                 tipo=s.tipo,
                 ruta=" > ".join(ruta) + (f" (parte {k} de {len(partes)})" if varias else ""),
                 articulo=s.articulo,
+                sufijo=s.sufijo,
                 parte=f"{k}/{len(partes)}" if varias else None,
                 texto="\n".join(lineas),
                 notas=s.notas,

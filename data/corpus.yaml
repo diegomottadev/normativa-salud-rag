@@ -12,9 +12,12 @@
 # - Los anexos que la página publica solo como PDF no se descargan (se aclara en `vigencia.nota`
 #   o en `nota_anexos`).
 #
-# Fecha de corte del corpus: 2026-12-11.
+# - articulos_esperados cuenta los artículos numerados del cuerpo; los intercalados ("21 bis") son
+#   chunks propios y la auditoría los muestra aparte.
+#
+# Fecha de corte del corpus: 2026-12-13 (las 5 primeras normas se verificaron el 2026-12-11).
 
-fecha_corte: 2026-12-11
+fecha_corte: 2026-12-13
 
 normas:
   - id: disp-10401-2016
@@ -87,13 +90,14 @@ normas:
     titulo: Enfermedades Poco Frecuentes
     articulos_esperados: 9
     vigencia:
-      estado: desconocida
-      verificado: 2026-12-11
+      estado: vigente
+      verificado: 2026-12-13
       fuente: https://www.argentina.gob.ar/normativa/nacional/norma-185077/normas-modifican
       nota: >-
-        Infoleg lista 16 normas que la modifican o complementan (entre ellas el Decreto 794/2015,
-        que la reglamenta); falta revisar cuáles cambian su texto. La página no ofrece texto
-        actualizado.
+        Infoleg lista 16 normas que la complementan; revisadas las 16, ninguna sustituye ni deroga
+        artículos de la ley: el Decreto 794/2015 la reglamenta, la Res. MS 641/2021 aprueba el
+        listado de enfermedades y las demás crean programas, consejos o canastas de medicamentos.
+        Infoleg no ofrece texto actualizado (no hay cambios que incorporar).
 
   - id: decreto-150-1992
     nombre: Decreto 150/1992
@@ -118,3 +122,224 @@ normas:
         Se descarga el texto actualizado; las modificaciones listadas son las de "Antecedentes
         normativos" de esa página. Infoleg registra 83 normas que la modifican o complementan:
         no todas fueron revisadas.
+
+  - id: ley-16463
+    nombre: Ley 16.463
+    tipo: Ley
+    numero: "16463"
+    anio: 1964
+    organismo: Congreso de la Nación
+    infoleg_id: 20414
+    url: https://www.argentina.gob.ar/normativa/nacional/norma-20414/texto
+    texto: original
+    titulo: Medicamentos. Importación y exportación
+    articulos_esperados: 27
+    vigencia:
+      estado: vigente
+      verificado: 2026-12-13
+      fuente: https://www.argentina.gob.ar/normativa/nacional/norma-20414/normas-modifican
+      nota: >-
+        Infoleg lista 221 normas que la complementan (las 5 páginas revisadas): reglamentos
+        (Decreto 9763/1964, Decreto 150/1992, Decreto 1299/1997) y actos de la ANMAT que la aplican;
+        ninguna, por su descripción, sustituye o deroga artículos. Infoleg no ofrece texto
+        actualizado.
+
+  - id: ley-17565
+    nombre: Ley 17.565
+    tipo: Ley
+    numero: "17565"
+    anio: 1967
+    organismo: Poder Ejecutivo Nacional
+    infoleg_id: 19424
+    url: https://www.argentina.gob.ar/normativa/nacional/norma-19424/actualizacion
+    texto: actualizado
+    titulo: Farmacias. Ejercicio de la actividad farmacéutica, droguerías y herboristerías
+    articulos_esperados: 62
+    vigencia:
+      estado: modificada
+      modificada_por:
+        - Ley 19.451
+        - Ley 22.728
+        - Decreto 2284/1991
+        - Ley 26.567
+        - Decreto 70/2023
+      verificado: 2026-12-13
+      fuente: https://www.argentina.gob.ar/normativa/nacional/norma-19424/actualizacion
+      nota: >-
+        Se descarga el texto actualizado; las modificaciones listadas son las que el propio texto
+        anota artículo por artículo. El Decreto 70/2023 sustituyó o derogó más de 20 artículos
+        (entre ellos los arts. 13, 20, 27 y 41 a 44, derogados). La fuente numera "Artículo 17." al
+        que va entre el 46 y el 48 (errata de la página; el troceo lo toma como art. 47).
+
+  - id: decreto-794-2015
+    nombre: Decreto 794/2015
+    tipo: Decreto
+    numero: "794"
+    anio: 2015
+    organismo: Poder Ejecutivo Nacional
+    infoleg_id: 246953
+    url: https://www.argentina.gob.ar/normativa/nacional/norma-246953/texto
+    texto: original
+    titulo: Reglamentación de la Ley 26.689 de Enfermedades Poco Frecuentes
+    articulos_esperados: 7
+    vigencia:
+      estado: vigente
+      verificado: 2026-12-13
+      fuente: https://www.argentina.gob.ar/normativa/nacional/norma-246953/normas-modifican
+      nota: >-
+        Infoleg lista 5 normas que lo complementan (Res. 271/2019, Decreto 884/2020, Res. 641/2021,
+        Decreto 468/2023, Res. 2653/2023); ninguna sustituye ni deroga su texto. El Anexo I (la
+        reglamentación, artículo por artículo de la ley) está en texto y se trocea.
+
+  - id: res-641-2021
+    nombre: Res. MS 641/2021
+    tipo: Resolución
+    numero: "641"
+    anio: 2021
+    organismo: Ministerio de Salud
+    infoleg_id: 347054
+    url: https://www.argentina.gob.ar/normativa/nacional/norma-347054/actualizacion
+    texto: actualizado
+    titulo: Listado de Enfermedades Poco Frecuentes
+    articulos_esperados: 3
+    vigencia:
+      estado: modificada
+      modificada_por:
+        - Res. MS 307/2023
+      verificado: 2026-12-13
+      fuente: https://www.argentina.gob.ar/normativa/nacional/norma-347054/normas-modifican
+      nota: >-
+        La Res. MS 307/2023 sustituyó su Anexo I (el listado de enfermedades). El anexo se publica
+        solo en la edición web del Boletín Oficial: no se descarga. Sirve para responder qué norma
+        aprueba el listado, no si una enfermedad puntual figura en él.
+
+  - id: disp-7038-2015
+    nombre: Disp. ANMAT 7038/2015
+    tipo: Disposición
+    numero: "7038"
+    anio: 2015
+    organismo: ANMAT
+    infoleg_id: 251595
+    url: https://www.argentina.gob.ar/normativa/nacional/norma-251595/texto
+    texto: original
+    titulo: Droguerías. Requisitos para el tránsito interjurisdiccional de medicamentos
+    articulos_esperados: 20
+    vigencia:
+      estado: vigente
+      verificado: 2026-12-13
+      fuente: https://www.argentina.gob.ar/normativa/nacional/norma-251595/normas-modifican
+      nota: >-
+        Infoleg lista 8 normas que la complementan: la Disp. 2069/2018 (Buenas Prácticas de
+        Distribución), un cambio de aranceles y actos que la aplican a firmas puntuales; ninguna
+        sustituye ni deroga su texto. Su art. 19 deroga la Disp. ANMAT 5054/2009.
+
+  - id: disp-2069-2018
+    nombre: Disp. ANMAT 2069/2018
+    tipo: Disposición
+    numero: "2069"
+    anio: 2018
+    organismo: ANMAT
+    infoleg_id: 307891
+    url: https://www.argentina.gob.ar/normativa/nacional/norma-307891/texto
+    texto: original
+    titulo: Buenas Prácticas de Distribución de Medicamentos
+    articulos_esperados: 5
+    vigencia:
+      estado: vigente
+      verificado: 2026-12-13
+      fuente: https://www.argentina.gob.ar/normativa/nacional/norma-307891/normas-modifican
+      nota: >-
+        Infoleg lista una sola norma relacionada (Disp. 4919/2026, que suspende a una firma); no
+        cambia su texto. El documento de Buenas Prácticas (Anexo) está solo en PDF: no se descarga.
+        Su art. 2 deroga el Anexo I de la Disp. ANMAT 7439/1999 y la Disp. ANMAT 105/2002.
+
+  - id: res-435-2011
+    nombre: Res. MS 435/2011
+    tipo: Resolución
+    numero: "435"
+    anio: 2011
+    organismo: Ministerio de Salud
+    infoleg_id: 180934
+    url: https://www.argentina.gob.ar/normativa/nacional/norma-180934/texto
+    texto: original
+    titulo: Sistema Nacional de Trazabilidad de Medicamentos
+    articulos_esperados: 10
+    vigencia:
+      estado: vigente
+      verificado: 2026-12-13
+      fuente: https://www.argentina.gob.ar/normativa/nacional/norma-180934/normas-modifican
+      nota: >-
+        Infoleg lista 12 normas que la complementan, sobre todo disposiciones de la ANMAT que
+        implementan el sistema por etapas (3683/2011, 1831/2012, 247/2013, 963/2015, 10564/2016);
+        ninguna sustituye ni deroga su texto. Infoleg no ofrece texto actualizado.
+
+  - id: disp-3683-2011
+    nombre: Disp. ANMAT 3683/2011
+    tipo: Disposición
+    numero: "3683"
+    anio: 2011
+    organismo: ANMAT
+    infoleg_id: 182665
+    url: https://www.argentina.gob.ar/normativa/nacional/norma-182665/actualizacion
+    texto: actualizado
+    titulo: Sistema de Trazabilidad de Medicamentos. Primera etapa y lineamientos técnicos
+    articulos_esperados: 15
+    vigencia:
+      estado: modificada
+      modificada_por:
+        - Disp. ANMAT 10564/2016
+      verificado: 2026-12-13
+      fuente: https://www.argentina.gob.ar/normativa/nacional/norma-182665/actualizacion
+      nota: >-
+        Se descarga el texto actualizado: la Disp. 10564/2016 sustituyó varios artículos y fijó el
+        listado de principios activos alcanzados. Anexos I y II en texto.
+
+  - id: ley-17818
+    nombre: Ley 17.818
+    tipo: Ley
+    numero: "17818"
+    anio: 1968
+    organismo: Poder Ejecutivo Nacional
+    infoleg_id: 20883
+    url: https://www.argentina.gob.ar/normativa/nacional/norma-20883/actualizacion
+    texto: actualizado
+    titulo: Estupefacientes. Normas para su comercialización
+    articulos_esperados: 33
+    vigencia:
+      estado: modificada
+      modificada_por:
+        - Ley 18.346
+        - Ley 22.599
+        - Ley 27.553
+      verificado: 2026-12-13
+      fuente: https://www.argentina.gob.ar/normativa/nacional/norma-20883/actualizacion
+      nota: >-
+        Se descarga el texto actualizado; las modificaciones listadas son las que el texto anota.
+        La Ley 27.553 incorporó el art. 21 bis (receta electrónica). Las listas anexas de
+        estupefacientes están en texto, pero se actualizan por resoluciones y disposiciones que no
+        siempre están volcadas: no son la nómina vigente.
+
+  - id: ley-19303
+    nombre: Ley 19.303
+    tipo: Ley
+    numero: "19303"
+    anio: 1971
+    organismo: Poder Ejecutivo Nacional
+    infoleg_id: 20966
+    url: https://www.argentina.gob.ar/normativa/nacional/norma-20966/actualizacion
+    texto: actualizado
+    titulo: Psicotrópicos. Normas para su fabricación, comercialización, circulación y uso
+    articulos_esperados: 36
+    vigencia:
+      estado: modificada
+      modificada_por:
+        - Ley 19.678
+        - Ley 20.179
+        - Ley 22.597
+        - Ley 27.553
+      verificado: 2026-12-13
+      fuente: https://www.argentina.gob.ar/normativa/nacional/norma-20966/actualizacion
+      nota: >-
+        Se descarga el texto actualizado; las modificaciones listadas son las que el texto anota.
+        La Ley 27.553 incorporó el art. 18 bis (receta electrónica). Las listas de psicotrópicos no
+        están en el texto: Infoleg remite a las normas que las modifican (anotadas como notas).

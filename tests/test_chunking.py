@@ -116,6 +116,70 @@ def test_un_inciso_que_solo_pasa_el_limite_se_divide_por_parrafo(monkeypatch):
     assert functools.reduce(operator.iadd, partes, []) == lineas
 
 
+HTML_2 = (Path(__file__).parent / "fixtures" / "norma_ejemplo_2.html").read_text(encoding="utf-8")
+
+
+@pytest.fixture(scope="module")
+def chunks_2():
+    return trocear(norma(id="ley-1-1968", nombre="Ley 1", articulos_esperados=6), HTML_2)
+
+
+def por_id(chunks, chunk_id):
+    return next(c for c in chunks if c.chunk_id == chunk_id)
+
+
+def test_articulo_bis_es_su_propio_chunk(chunks_2):
+    bis = por_id(chunks_2, "ley-1-1968:art-2-bis")
+    assert (bis.articulo, bis.sufijo) == (2, "bis")
+    assert (
+        bis.ruta == "Ley 1 > TITULO I — De las Farmacias > CAPITULO I - GENERALIDADES > Art. 2 bis"
+    )
+    assert bis.texto.startswith("Artículo 2 bis.-")
+    assert "bis" not in por_id(chunks_2, "ley-1-1968:art-2").texto
+
+
+def test_articulo_mal_numerado_en_la_fuente_toma_su_lugar(chunks_2):
+    # Ley 17.565: entre el 46 y el 48 la fuente dice "Artículo 17.". Si el encabezado que sigue es
+    # el esperado + 1, el mal numerado es el esperado: no se pierden los artículos siguientes.
+    numerados = [c.articulo for c in articulos(chunks_2) if c.sufijo is None]
+    assert numerados == [1, 2, 3, 4, 5, 6]
+    assert por_id(chunks_2, "ley-1-1968:art-4").texto.startswith("Artículo 3. — La autoridad")
+
+
+def test_un_titulo_nuevo_cierra_el_capitulo_anterior(chunks_2):
+    # Ley 17.565: sin esto, el art. 46 (sanciones) quedaba bajo "CAPITULO III — De la Dirección Técnica".
+    assert por_id(chunks_2, "ley-1-1968:art-1").ruta == (
+        "Ley 1 > TITULO I — De las Farmacias > CAPITULO I - GENERALIDADES > Art. 1"
+    )
+    assert (
+        por_id(chunks_2, "ley-1-1968:art-5").ruta
+        == "Ley 1 > TITULO II — De la Prescripción > Art. 5"
+    )
+
+
+def test_nota_infoleg_de_varias_lineas_queda_entera_aparte(chunks_2):
+    art5 = por_id(chunks_2, "ley-1-1968:art-5")
+    assert art5.texto == "Artículo 5. — Las acciones prescriben a los cinco años."
+    assert len(art5.notas) == 1
+    assert art5.notas[0].endswith("- Resolución Nº 885/1976 B.O. 01/09/1976.)")
+
+
+def test_encabezado_sin_espacio_antes_del_numero(chunks_2):
+    assert por_id(chunks_2, "ley-1-1968:art-6").texto == "ARTICULO6.- Comuníquese."
+
+
+def test_listas_anexas_son_anexos_propios(chunks_2):
+    lista1 = por_id(chunks_2, "ley-1-1968:anexo-lista-I")
+    assert lista1.ruta == "Ley 1 > Lista I"
+    assert lista1.texto.splitlines() == [
+        "LISTAS",
+        "ENUMERACION DE LOS ESTUPEFACIENTES INCLUIDOS EN LA LISTA I",
+        "Acetilmetadol",
+    ]
+    assert "Codeína" in por_id(chunks_2, "ley-1-1968:anexo-lista-II").texto
+    assert "LISTAS" not in por_id(chunks_2, "ley-1-1968:art-6").texto
+
+
 def test_sin_marca_de_inicio_usa_todo_el_article():
     html = "<article><p>ARTÍCULO 1° — Único.</p></article>"
     assert extraer_lineas(html) == ["ARTÍCULO 1° — Único."]

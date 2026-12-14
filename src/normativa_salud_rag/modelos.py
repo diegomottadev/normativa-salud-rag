@@ -48,6 +48,7 @@ class Chunk(BaseModel):
     tipo: TipoChunk
     ruta: str = Field(description="Norma > Capítulo > Anexo > Art. N")
     articulo: int | None = None
+    sufijo: str | None = Field(default=None, description="bis, ter… si el artículo es intercalado")
     parte: str | None = Field(
         default=None, description="Rango de incisos si el artículo se dividió"
     )
