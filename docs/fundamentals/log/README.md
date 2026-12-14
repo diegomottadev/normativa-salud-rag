@@ -35,4 +35,5 @@ you did not see.
 | 06 | [Evaluation set and first measurement of the four search modes](06-evaluation-set.md) | Done (commit `cdb9fb9`), waiting for your review of the questions |
 | 07 | [Answer with a verified citation and a validity warning](07-answer-with-citation.md) | Done (commit `7241a46`) |
 | 08 | [A faster reranker, measured carefully](08-faster-reranker.md) | Done (commit `79af18a`) |
-| 09 | [The naive assistant versus this one: validity traps](09-naive-baseline.md) | Done, waiting for your commit |
+| 09 | [The naive assistant versus this one: validity traps](09-naive-baseline.md) | Done (commit `a06ca6c`) |
+| 10 | [The front page shows the real results](10-readme-with-results.md) | Done, waiting for your commit |

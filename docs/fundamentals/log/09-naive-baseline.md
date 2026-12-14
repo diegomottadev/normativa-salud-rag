@@ -1,6 +1,6 @@
 # 09. The naive assistant versus this one: validity traps
 
-**Status:** done (2026-12-14), waiting for your commit. Trello card #14.
+**Status:** done (2026-12-14), commit `a06ca6c`. Trello card #14.
 Lessons behind it: [4. Evaluation](../04-evaluation.md), [FUNDAMENTOS.md](../../FUNDAMENTOS.md).
 
 ## What was asked

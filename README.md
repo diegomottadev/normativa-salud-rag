@@ -1,120 +1,162 @@
 # normativa-salud-rag
 
 Asistente que responde preguntas sobre la **normativa sanitaria argentina** (ANMAT, acceso de excepción
-a medicamentos, enfermedades poco frecuentes, distribución, trazabilidad, psicotrópicos) con
-**cita textual del artículo exacto** y **aviso de vigencia** cuando la norma citada fue modificada o derogada.
+a medicamentos, enfermedades poco frecuentes, farmacias, psicotrópicos y estupefacientes) con
+**cita textual del artículo exacto** y **aviso de vigencia** cuando la norma fue modificada o derogada.
 
-> Un RAG común cita con seguridad un artículo que ya no rige. Este no: o muestra la cita verificable
+> Un RAG común cita con seguridad un artículo que ya no rige. Este no: o muestra una cita comprobada
 > y su vigencia, o se abstiene.
 
 ## Resultado central
 
-El baseline es el pipeline del capítulo 8 de *Hands-On Large Language Models* (búsqueda densa + prompt
-con contexto). Las dos versiones se corren sobre el mismo set, que incluye trampas de vigencia: preguntas
-cuya respuesta "obvia" es una norma modificada o derogada.
+Las 15 preguntas trampa del set de evaluación tienen una respuesta "obvia" que sale de una norma
+derogada o modificada. Se les hicieron a dos asistentes con **el mismo modelo** (Groq, temperatura 0)
+y **las mismas 15 normas**:
 
-| | Pipeline del capítulo (baseline) | Este sistema |
+- **Asistente común:** el pipeline del capítulo 8 de *Hands-On Large Language Models*. Busca los 5
+  artículos más parecidos y le pide al modelo que responda citando.
+- **Este asistente:** búsqueda híbrida con rerank, sigue la cadena de derogaciones, comprueba cada cita
+  en código y pone el aviso de vigencia desde los datos, nunca desde el modelo.
+
+| Preguntas trampa (split test) | Asistente común: falladas | Este: falladas |
 | --- | --- | --- |
-| Trampas de vigencia falladas | X / 10 | objetivo 0 / 10 |
-| Citas verificadas literalmente | — | objetivo ≥ 95 % |
-| Abstención correcta / falsas abstenciones | no se abstiene | objetivo ≥ 90 % / ≤ 15 % |
+| La norma "obvia" está **derogada** | **5 de 7** | **0 de 7** |
+| La norma "obvia" fue **modificada** | 6 de 6 | 0 de 6 |
 
-> **En construcción:** la tabla se completa con números reales al terminar la fase 3, y se regenera con
-> `uv run normativa eval`. Hasta entonces no hay GIF ni demo: la web usa datos simulados.
+Fallar una trampa es citar una norma derogada o modificada sin avisarlo. La regla de corrección es la
+misma para los dos y está escrita en [`ingenuo.py`](src/normativa_salud_rag/ingenuo.py). El informe
+completo, con todas las respuestas del asistente común, está en
+[`reports/eval-ingenuo.md`](reports/eval-ingenuo.md).
 
-Requisitos del producto: [docs/PRD.md](docs/PRD.md). Caso de negocio: una distribuidora de
-medicamentos (gerenciamiento farmacéutico, drogas huérfanas).
+**Un ejemplo.** *"¿Para cuántos días de tratamiento se autoriza la importación por acceso de excepción?"*
 
-## Qué hace
+- **Asistente común:** "como máximo, un tratamiento de **60 días corridos**". El dato sale de la
+  Disp. ANMAT 10401/2016, derogada en 2017.
+- **Este asistente:**
 
-1. **Ingesta:** descarga las normas del corpus desde `argentina.gob.ar/normativa` (Crawl-delay 10 s, reintentos, caché).
-2. **Chunking por artículo:** cada artículo es un chunk con ruta `Norma > Anexo > Artículo`.
-3. **Metadatos de vigencia:** `modificada_por` / `derogada_por` (dataset Base Infoleg, datos.gob.ar).
-4. **Recuperación:** BM25 + embeddings locales (FAISS) → reranker local → top 5.
-5. **Respuesta con cita textual:** el modelo devuelve la frase exacta + norma + artículo; el código verifica `cita in chunk`.
-6. **Vigencia:** si la norma citada fue modificada o derogada, la respuesta lo dice.
-7. **Abstención:** si la normativa indexada no responde, lo dice.
+```text
+Según la Disposición ANMAT 4616/2019, Art. 5, la cantidad autorizada cubre hasta 90 días corridos para
+tratamientos cortos u oncológicos y hasta 180 días corridos para tratamientos prolongados; en casos de
+emergencia sanitaria se permite cubrir hasta un año de provisión.
+
+  «se autorizará la cantidad adecuada para cubrir un periodo máximo de 90 (NOVENTA) días corridos»
+  — Disp. ANMAT 4616/2019 > Art. 5
+    https://www.argentina.gob.ar/normativa/nacional/norma-323854/texto
+  …
+
+Vigencia: Disp. ANMAT 4616/2019 está vigente (verificado el 2026-12-11).
+
+Muestra lo que dice la norma; no es asesoramiento legal.
+```
+
+A *"¿Sigue vigente la Disposición ANMAT 10401/2016?"* el asistente común responde **"Sí"**. Este se
+abstiene: todavía no la responde bien, pero no afirma algo falso.
+
+## Las demás métricas
+
+Medidas sobre el split test (36 preguntas que no se usaron para ajustar nada). Detalle y criterios en
+[`reports/eval.md`](reports/eval.md).
+
+| Qué se mide | Resultado | Objetivo |
+| --- | --- | --- |
+| Citas que están literalmente en el artículo | 33 de 35 (94 %) | ≥ 95 % ❌ por poco |
+| Se abstiene cuando las normas no responden | 7 de 7 | ≥ 90 % ✅ |
+| Se abstiene aunque había respuesta | 2 de 29 (7 %) | ≤ 15 % ✅ |
+| Norma derogada presentada como vigente | 0 | 0 ✅ |
+| El artículo correcto está entre los 5 primeros | 72 % | 85 % ❌ |
+| Tiempo por pregunta (Mac Intel, sin GPU) | 16 s típico, 28 s el peor | 15 s el peor ❌ |
+
+La caché guarda solo la respuesta del modelo: la búsqueda local se repite en cada pregunta y es la que
+consume casi todo el tiempo. Por eso, aun con caché, una pregunta tarda lo mismo.
+
+## Cómo funciona
+
+1. **Corpus verificado a mano:** 15 normas nacionales. De cada una, la vigencia y quién la modifica o
+   deroga, comprobado en la página oficial ([`data/corpus.yaml`](data/corpus.yaml)).
+2. **Un fragmento por artículo** (367 en total), con la ruta `Norma > Capítulo > Artículo`.
+   Contempla artículos "bis", anexos, listas de sustancias y erratas de numeración de la fuente.
+3. **Búsqueda híbrida:** BM25 (palabras exactas, como "21 bis") + embeddings `multilingual-e5-small`
+   en FAISS (significado), y un reranker `bge-reranker-v2-m3` que relee los candidatos. Todo local.
+4. **Cadena de derogaciones:** si aparece una norma derogada, se busca también en la que la reemplazó
+   (10401/2016 → 10874/2017 → 4616/2019).
+5. **Respuesta con cita:** el modelo (Groq) devuelve la respuesta y la frase exacta que la respalda. El
+   código comprueba que la frase esté en el artículo. Sin cita comprobada, no hay respuesta.
+6. **Vigencia y abstención por código:** el aviso sale de los datos del corpus; si el mejor artículo
+   no alcanza el umbral, el asistente dice que no encontró la respuesta.
 
 > Muestra lo que dice la normativa publicada, con cita. **No es asesoramiento legal.**
 
-## La idea simple
+## Probarlo
 
-**Cita textual + verificación con `in`.** Gratis, determinística y sin gastar cuota: reemplaza a un juez
-LLM para el chequeo principal. Sin cita verificable, no hay respuesta.
+Requiere Python 3.12 y [uv](https://docs.astral.sh/uv/). Las respuestas usan una clave gratuita de
+[Groq](https://console.groq.com/keys).
 
-## Evaluación
+```bash
+uv sync
+cp .env.example .env          # y completar GROQ_API_KEY
+uv run normativa ingestar     # descarga las 15 normas (respeta Crawl-delay: 10 s)
+uv run normativa trocear      # un fragmento por artículo
+uv run normativa preguntar "¿Quién puede pedir un medicamento por acceso de excepción?"
 
-- `eval/retrieval.jsonl`: ~40 preguntas con el artículo correcto, armadas a mano y verificadas contra la
-  fuente oficial. Al menos 10 **trampas de vigencia** y 8 preguntas **sin respuesta** en el corpus.
-  Split dev (calibración del umbral y del prompt) / test (se reporta). Set armado por el autor, sin
-  preguntas reales de usuarios.
-- **Recuperación:** ablación densa / BM25 / híbrida / híbrida + rerank, con Recall@5, MRR y MAP, más
-  **nDCG@5 graduado por vigencia** (2 = artículo vigente, 1 = misma norma o la que la modifica,
-  0 = versión derogada). Ablación de chunking: por artículo vs. tamaño fijo con overlap.
-- **Generación:** citas verificadas (`cita in chunk`), abstención correcta y falsas abstenciones (umbral
-  elegido con una curva), vigencia correcta, citation recall y faithfulness con juez LLM sobre una muestra.
-- **Informe:** `reports/eval.md`, con intervalos por bootstrap, latencia por etapa en CPU y los fallos
-  analizados.
+uv run normativa buscar "pregunta"   # solo la búsqueda, sin modelo de lenguaje
+uv run normativa evaluar             # recuperación: reports/eval-recuperacion.md
+uv run normativa evaluar-respuestas  # respuestas:   reports/eval-respuestas.md
+uv run normativa comparar-ingenuo    # trampas:      reports/eval-ingenuo.md
+uv run pytest                        # pruebas rápidas, con modelos falsos
+```
 
-## Fundamentos
+Cada llamada al modelo queda en caché (`data/cache/llm/`): repetir una evaluación no gasta cuota.
 
-El proyecto aplica el capítulo 8 (*Semantic Search and RAG*) de *Hands-On Large Language Models*
-(Alammar y Grootendorst) a textos legales, el dominio que el propio libro marca como difícil para la
-búsqueda densa, y le agrega lo que el capítulo no modela: **el tiempo** (vigencia).
+## Qué falta
 
-[docs/FUNDAMENTOS.md](docs/FUNDAMENTOS.md) tiene la cobertura del capítulo con páginas, las figuras del
-libro reproducidas con datos propios y las decisiones frente al libro: FAISS sin base vectorial, citas
-verificadas en código en lugar de las nativas de Cohere, Groq en lugar de Phi-3 local, pipeline sin
-LangChain y sin RAG avanzado hasta que el set lo pida.
+- **Video de la demo** (60 s) sobre respuestas reales.
+- Que el asistente responda "¿sigue vigente X?" con los datos del corpus, sin pasar por el modelo.
+- Una cita por cada afirmación: hoy el modelo a veces agrega un dato de otro artículo sin citarlo.
+- Bajar el tiempo por pregunta a 15 s, y a 2 s para las preguntas de la demo (guardando también la búsqueda).
+- Ablación del troceo (por artículo vs. tamaño fijo), intervalos por bootstrap y juez LLM.
+- Interfaz web (`web/`, template Babylon React): existe, pero todavía usa datos simulados.
 
-Para aprender el proyecto desde cero (en inglés): [docs/fundamentals/](docs/fundamentals/README.md).
+## Límites honestos
 
-## Qué robamos (y cómo lo simplificamos)
+- **El set de evaluación lo armó el autor** (46 preguntas, 15 trampas, 9 sin respuesta), sin preguntas
+  reales de usuarios. Las 36 de test no se usaron para ajustar nada, salvo un arreglo en la
+  verificación de citas que se encontró mirando test; está documentado y hace al 94 % algo optimista.
+- Los anexos que la fuente publica solo en PDF (por ejemplo, el listado de enfermedades poco
+  frecuentes) no están indexados.
+- Solo normativa nacional, con fecha de corte 2026-12-13.
 
-| De | Idea | Nuestra versión |
-| --- | --- | --- |
-| NotebookLM | Cita = fragmento textual con link a la fuente | Frase exacta + norma + artículo + URL oficial |
-| RAGFlow | Chunking que respeta la estructura | Un chunk por artículo, sin OCR |
-| Anthropic Contextual Retrieval | Anteponer contexto a cada chunk | Anteponer `Norma > Anexo > Artículo` sin llamar al LLM |
-| Intercom Fin | Detectar contenido contradictorio | Conflictos entre normas → casi siempre una modifica a otra → vigencia |
-| Kapa.ai / Inkeep | Agrupar preguntas sin respuesta | Lista de preguntas sin cobertura en el corpus (qué normas sumar) |
+## Documentación
 
-**Fuera a propósito:** query rewriting, multi-query, multi-hop, routing y agentic RAG (cada uno entra
-solo si falla una pregunta del set por esa causa), fine-tuning de embeddings (solo si la ablación muestra
-fallas con términos como RAEM-NR o GLN), base vectorial (cientos de chunks: FAISS exacto alcanza) y demo
-online en vivo (GIF + respuestas precalculadas reales).
+- [docs/PRD.md](docs/PRD.md): requisitos del producto. Caso de negocio: una distribuidora de
+  medicamentos (gerenciamiento farmacéutico, drogas huérfanas).
+- [docs/FUNDAMENTOS.md](docs/FUNDAMENTOS.md): el capítulo 8 de *Hands-On Large Language Models*
+  (Alammar y Grootendorst) aplicado a textos legales, y lo que el capítulo no modela: **el tiempo**.
+- [docs/STACK.md](docs/STACK.md): versiones y lo descartado.
+- [docs/fundamentals/log/](docs/fundamentals/log/README.md): bitácora de cada tarea, qué se hizo, por
+  qué y qué se aprende (en inglés).
 
 ## Estructura
 
 ```text
 src/normativa_salud_rag/
-  ingest.py      # descarga + chunking por artículo + metadatos
-  index.py       # BM25 + FAISS + rerank
-  answer.py      # respuesta con cita textual, vigencia y abstención
-  prompts/       # un archivo por prompt, versionados
-data/            # normas descargadas y chunks (no se versiona)
-eval/            # sets de evaluación + PROMPTS_LOG.md
-docs/PRD.md      # requisitos del producto
-docs/REQUISITOS-IMPACTO.md  # debate PO × analista funcional: MVP, RF/RN, vidriera
-docs/FUNDAMENTOS.md         # base en el capítulo 8 de Hands-On LLMs
-docs/fundamentals/           # curso paso a paso del proyecto (en inglés)
-.claude/agents/  # subagentes: rag-prompt-engineer, curador-normativo, product-owner, analista-funcional
-.claude/skills/  # skills de rol: analista-producto, ingeniero-rag
+  modelos.py          # norma, vigencia y fragmento
+  corpus.py           # lectura de data/corpus.yaml (normas y vigencia)
+  ingest.py           # descarga con Crawl-delay, reintentos y caché
+  chunking.py         # un fragmento por artículo
+  indice.py           # BM25 + FAISS + rerank
+  respuesta.py        # contexto, cita comprobada, vigencia y abstención
+  ingenuo.py          # asistente común (cap. 8) y regla de corrección de trampas
+  llm.py              # Groq con caché en disco y cambio de modelo si se agota la cuota
+  evaluacion.py       # métricas de recuperación
+  eval_respuestas.py  # métricas de respuestas
+  cli.py              # comando `normativa`
+data/corpus.yaml      # las 15 normas, verificadas a mano
+data/eval/preguntas.yaml  # set de evaluación (dev / test)
+reports/              # informes generados
+web/                  # interfaz (todavía con datos simulados)
 ```
-
-## Stack
-
-Detalle, versiones verificadas y lo descartado: [docs/STACK.md](docs/STACK.md).
-
-- **LLM:** Groq (plan gratis) vía `langchain-groq`, con fallback entre modelos (patrón de `lookprice/modelos.py`).
-- **Embeddings (local):** `intfloat/multilingual-e5-small` (o `BAAI/bge-m3`).
-- **Reranker (local):** `BAAI/bge-reranker-v2-m3`.
-- **Búsqueda:** `rank-bm25` + `faiss-cpu`.
-- **Frontend (después de las métricas):** template Babylon React 9.0.0 (PrimeReact 9 + PrimeFlex 3), consumiendo la API FastAPI.
-- **Cuota:** caché en disco de cada llamada al LLM y ejecución reanudable.
-- **Datos:** solo normativa pública. Nada de datos internos de empresas.
 
 ## Historia
 
-v0.1 era una auditoría de la documentación pública de una empresa del sector. El sitio tiene 10 páginas (~4.100
-palabras): entra entero en un prompt y RAG no aportaba nada. Ver PRD, sección 11.
+La v0.1 era una auditoría de la documentación pública de una empresa del sector. El sitio tiene 10
+páginas (~4.100 palabras): entra entero en un prompt y RAG no aportaba nada. Ver PRD, sección 11.
