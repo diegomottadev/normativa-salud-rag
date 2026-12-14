@@ -31,5 +31,6 @@ you did not see.
 | 02 | [Download the regulations and split them by article](02-ingestion-and-chunking.md) | Done (commit `1ccf1d7`) |
 | 03 | [The documents tell the demo chain correctly](03-correct-the-demo-chain.md) | Done |
 | 04 | [Complete the list of regulations (15)](04-complete-the-corpus.md) | Done (commit `81c5a4f`) |
-| 05 | [Search the regulations: hybrid index and reranker](05-search-index.md) | Done, waiting for your commit |
-| 06 | [Evaluation set and first measurement of the four search modes](06-evaluation-set.md) | Done, waiting for your review and commit |
+| 05 | [Search the regulations: hybrid index and reranker](05-search-index.md) | Done (commit `9b9bb5d`) |
+| 06 | [Evaluation set and first measurement of the four search modes](06-evaluation-set.md) | Done (commit `cdb9fb9`), waiting for your review of the questions |
+| 07 | [Answer with a verified citation and a validity warning](07-answer-with-citation.md) | Done and measured; waiting for your commit |

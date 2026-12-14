@@ -1,6 +1,6 @@
 # 06. Evaluation set and first measurement of the four search modes
 
-**Status:** done (2026-12-14), waiting for your review of the questions and your commit. Trello
+**Status:** done (2026-12-14), commit `cdb9fb9`; waiting for your review of the questions. Trello
 card #11.
 Lessons behind it: [4. Evaluation](../04-evaluation.md).
 

@@ -22,6 +22,8 @@ CHUNKS_JSONL = DIR_PROCESSED / "chunks.jsonl"
 DIR_INDEX = DIR_PROCESSED.parent / "index"
 PREGUNTAS_YAML = DIR_PROCESSED.parent / "eval" / "preguntas.yaml"
 EVAL_MD = DIR_REPORTS / "eval-recuperacion.md"
+EVAL_RESPUESTAS_MD = DIR_REPORTS / "eval-respuestas.md"
+DIR_CACHE_LLM = DIR_PROCESSED.parent / "cache" / "llm"
 AUDITORIA_MD = DIR_REPORTS / "auditoria-chunking.md"
 
 
@@ -181,6 +183,105 @@ def evaluar(
     texto = informe(resumenes, encabezado)
     DIR_REPORTS.mkdir(parents=True, exist_ok=True)
     EVAL_MD.write_text(texto, encoding="utf-8")
+    typer.echo(texto)
+
+
+def _asistente(corpus: Path):
+    """Índice + modelo de lenguaje con caché. Sale con un mensaje claro si falta algo."""
+    from normativa_salud_rag.indice import Indice, cargar_chunks
+    from normativa_salud_rag.llm import GroqLLM, LLMConCache, SinClave
+    from normativa_salud_rag.respuesta import VERSION_PROMPT, Asistente
+
+    for ruidoso in ("httpx", "sentence_transformers", "faiss.loader"):
+        logging.getLogger(ruidoso).setLevel(logging.WARNING)
+    normas = {n.id: n for n in cargar_corpus(corpus)}
+    try:
+        llm = LLMConCache(GroqLLM(), DIR_CACHE_LLM, VERSION_PROMPT)
+        indice = Indice(
+            cargar_chunks(CHUNKS_JSONL), DIR_INDEX, titulos={i: n.titulo for i, n in normas.items()}
+        )
+    except (SinClave, FileNotFoundError, ValueError) as e:
+        typer.secho(f"ERROR: {e}", fg="red", err=True)
+        raise typer.Exit(1) from e
+    return Asistente(indice, normas, llm), normas
+
+
+@app.command()
+def preguntar(pregunta: str, corpus: Path = CORPUS_YAML) -> None:
+    """Responde con cita textual verificada, norma, artículo, link y aviso de vigencia."""
+    asistente, _ = _asistente(corpus)
+    r = asistente.responder(pregunta)
+    typer.echo(formatear_respuesta(r))
+
+
+def formatear_respuesta(r) -> str:
+    por_id = {x.chunk.chunk_id: x.chunk for x in r.contexto}
+    if r.estado != "responde":
+        lineas = [
+            "No encontré la respuesta en las normas que conozco.",
+            f"({r.motivo})",
+        ]
+    else:
+        lineas = [r.texto, ""]
+        for c in r.citas_validas:
+            chunk = por_id[c.chunk_id]
+            lineas += [f"  «{' '.join(c.texto.split())}»", f"  — {chunk.ruta}", f"    {chunk.url}"]
+        lineas.append("")
+        lineas += [f"Vigencia: {a}" for a in r.avisos]
+    origen = "caché" if r.desde_cache else (r.modelo or "sin llamar al modelo")
+    lineas += [
+        "",
+        "Muestra lo que dice la norma; no es asesoramiento legal.",
+        f"({r.segundos:.1f} s · {origen})",
+    ]
+    return "\n".join(lineas)
+
+
+@app.command(name="evaluar-respuestas")
+def evaluar_respuestas(
+    split: str = typer.Option("todos", help="dev | test | todos"),
+    preguntas: Path = PREGUNTAS_YAML,
+    corpus: Path = CORPUS_YAML,
+) -> None:
+    """Responde cada pregunta del set y mide citas, abstenciones y trampas de vigencia."""
+    import hashlib
+
+    from normativa_salud_rag.eval_respuestas import (
+        CorridaRespuesta,
+        informe_respuestas,
+        resumir_respuestas,
+    )
+    from normativa_salud_rag.evaluacion import cargar_preguntas
+    from normativa_salud_rag.respuesta import UMBRAL_ABSTENCION, VERSION_PROMPT
+
+    asistente, normas = _asistente(corpus)
+    asistente.indice.densa()
+    elegidas = [p for p in cargar_preguntas(preguntas) if split == "todos" or p.split == split]
+    corridas: list = []
+    for p in elegidas:
+        r = asistente.responder(p.pregunta)
+        corridas.append(CorridaRespuesta(p, r, normas))
+        logging.getLogger("normativa.evaluar").info(
+            "%s %s %.1f s%s", p.id, r.estado, r.segundos, " (caché)" if r.desde_cache else ""
+        )
+    por_split: dict[str, list] = {}
+    for c in corridas:
+        por_split.setdefault(c.pregunta.split, []).append(c)
+    resumenes = [resumir_respuestas(s, cs) for s, cs in sorted(por_split.items())]
+    huella_set = hashlib.sha256(preguntas.read_bytes()).hexdigest()[:12]
+    modelos = sorted({c.respuesta.modelo for c in corridas if c.respuesta.modelo})
+    encabezado = [
+        (
+            f"Fecha: {date.today().isoformat()} · Prompt `{VERSION_PROMPT}` · "
+            f"umbral de abstención {UMBRAL_ABSTENCION} · preguntas.yaml `{huella_set}` · "
+            f"modelos: {', '.join(modelos) or '–'}"
+        ),
+        "",
+        "Set armado por el autor. El umbral se eligió en dev; test no se usó para ajustar nada.",
+    ]
+    texto = informe_respuestas(resumenes, corridas, encabezado)
+    DIR_REPORTS.mkdir(parents=True, exist_ok=True)
+    EVAL_RESPUESTAS_MD.write_text(texto, encoding="utf-8")
     typer.echo(texto)
 
 

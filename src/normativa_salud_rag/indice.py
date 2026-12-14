@@ -246,6 +246,31 @@ class Indice:
             for p, (i, s) in enumerate(lista[:k], start=1)
         ]
 
+    def buscar_en_norma(self, pregunta: str, id_norma: str, k: int = 2) -> list[Resultado]:
+        """Los mejores artículos de una sola norma (para seguir la cadena de derogaciones).
+
+        Candidatos: los 4 más cercanos por significado y los 2 de palabras exactas, solo de esa
+        norma; después los relee el reranker, igual que en `buscar`. Pocos a propósito: cada
+        artículo releído cuesta ~1,5 s en esta Mac.
+        """
+        propios = {i for i, c in enumerate(self.chunks) if c.id_norma == id_norma}
+        if not propios:
+            return []
+        todos = len(self.chunks)
+        densos = [i for i, _ in self._lista_densa(pregunta, todos) if i in propios][:4]
+        exactos = [i for i, _ in self._lista_bm25(pregunta, todos) if i in propios][:2]
+        candidatos = list(dict.fromkeys(densos + exactos))
+        puntajes = self.releedor().predict(
+            [(pregunta, self.textos[i]) for i in candidatos],
+            batch_size=1,
+            show_progress_bar=False,
+        )
+        orden = np.argsort(-np.asarray(puntajes), kind="stable")[:k]
+        return [
+            Resultado(posicion=p, chunk=self.chunks[candidatos[j]], puntaje=float(puntajes[j]))
+            for p, j in enumerate(orden, start=1)
+        ]
+
 
 def cargar_chunks(ruta: Path) -> list[Chunk]:
     if not ruta.exists():

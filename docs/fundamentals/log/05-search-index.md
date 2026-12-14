@@ -1,6 +1,6 @@
 # 05. Search the regulations: hybrid index and reranker
 
-**Status:** done (2026-12-14), waiting for your commit. Trello card #10.
+**Status:** done (2026-12-14), commit `9b9bb5d`. Trello card #10.
 Lessons behind it: [3. Answering a question](../03-answering-a-question.md), steps 4 to 7.
 
 ## What was asked
