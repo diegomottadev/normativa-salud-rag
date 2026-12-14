@@ -1,6 +1,6 @@
 # 04. Complete the list of regulations (15), verified and split by article
 
-**Status:** done (2026-12-13), waiting for your commit. Trello card #9.
+**Status:** done (2026-12-13), commit `81c5a4f` (2026-12-14). Trello card #9.
 
 ## What was asked
 
