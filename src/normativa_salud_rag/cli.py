@@ -23,6 +23,7 @@ DIR_INDEX = DIR_PROCESSED.parent / "index"
 PREGUNTAS_YAML = DIR_PROCESSED.parent / "eval" / "preguntas.yaml"
 EVAL_MD = DIR_REPORTS / "eval-recuperacion.md"
 EVAL_RESPUESTAS_MD = DIR_REPORTS / "eval-respuestas.md"
+EVAL_INGENUO_MD = DIR_REPORTS / "eval-ingenuo.md"
 DIR_CACHE_LLM = DIR_PROCESSED.parent / "cache" / "llm"
 AUDITORIA_MD = DIR_REPORTS / "auditoria-chunking.md"
 
@@ -282,6 +283,81 @@ def evaluar_respuestas(
     texto = informe_respuestas(resumenes, corridas, encabezado)
     DIR_REPORTS.mkdir(parents=True, exist_ok=True)
     EVAL_RESPUESTAS_MD.write_text(texto, encoding="utf-8")
+    typer.echo(texto)
+
+
+@app.command(name="comparar-ingenuo")
+def comparar_ingenuo(
+    preguntas: Path = PREGUNTAS_YAML,
+    corpus: Path = CORPUS_YAML,
+) -> None:
+    """Hace las preguntas trampa al asistente ingenuo (cap. 8) y a este, y cuenta las falladas."""
+    import hashlib
+
+    from normativa_salud_rag.evaluacion import cargar_preguntas
+    from normativa_salud_rag.ingenuo import (
+        K_INGENUO,
+        VERSION_PROMPT_INGENUO,
+        AsistenteIngenuo,
+        Comparacion,
+        citados_ingenuo,
+        corregir_trampa,
+        informe_ingenuo,
+    )
+    from normativa_salud_rag.llm import GroqLLM, LLMConCache
+    from normativa_salud_rag.respuesta import VERSION_PROMPT
+
+    asistente, normas = _asistente(corpus)
+    asistente.indice.densa()
+    ingenuo = AsistenteIngenuo(
+        asistente.indice,
+        LLMConCache(GroqLLM(json=False), DIR_CACHE_LLM, VERSION_PROMPT_INGENUO),
+    )
+    trampas = [p for p in cargar_preguntas(preguntas) if p.es_trampa]
+    filas = []
+    for p in trampas:
+        ri = ingenuo.responder(p.pregunta)
+        re_ = asistente.responder(p.pregunta)
+        texto_este = " ".join([re_.texto, *re_.avisos]) if re_.estado == "responde" else ""
+        citados_este = [c.chunk_id for c in re_.citas_validas if c.chunk_id]
+        filas.append(
+            Comparacion(
+                id=p.id,
+                split=p.split,
+                tipo=p.tipo,
+                pregunta=p.pregunta,
+                gold=p.gold,
+                ingenuo=corregir_trampa(ri.texto, citados_ingenuo(ri), normas),
+                este=corregir_trampa(texto_este, citados_este, normas),
+                texto_ingenuo=ri.texto,
+                texto_este=texto_este,
+                este_abstuvo=re_.estado != "responde",
+            )
+        )
+        logging.getLogger("normativa.evaluar").info(
+            "%s ingenuo=%s este=%s",
+            p.id,
+            "FALLA" if filas[-1].ingenuo.fallada else "ok",
+            "FALLA" if filas[-1].este.fallada else "ok",
+        )
+    huella_set = hashlib.sha256(preguntas.read_bytes()).hexdigest()[:12]
+    encabezado = [
+        (
+            f"Fecha: {date.today().isoformat()} · preguntas.yaml `{huella_set}` · "
+            f"prompts `{VERSION_PROMPT_INGENUO}` / `{VERSION_PROMPT}` · mismo modelo de Groq y "
+            f"temperatura 0 en los dos"
+        ),
+        "",
+        (
+            f"Ingenuo (RF-09, pipeline del cap. 8 de *Hands-On LLMs*): búsqueda densa top-{K_INGENUO} "
+            "y un prompt que pide responder con cita; sin verificación, vigencia ni abstención. "
+            "Este: búsqueda híbrida con rerank, cadena de derogaciones, cita verificada y vigencia "
+            "por código."
+        ),
+    ]
+    texto = informe_ingenuo(filas, encabezado)
+    DIR_REPORTS.mkdir(parents=True, exist_ok=True)
+    EVAL_INGENUO_MD.write_text(texto, encoding="utf-8")
     typer.echo(texto)
 
 

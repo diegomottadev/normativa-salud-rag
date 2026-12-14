@@ -34,4 +34,5 @@ you did not see.
 | 05 | [Search the regulations: hybrid index and reranker](05-search-index.md) | Done (commit `9b9bb5d`) |
 | 06 | [Evaluation set and first measurement of the four search modes](06-evaluation-set.md) | Done (commit `cdb9fb9`), waiting for your review of the questions |
 | 07 | [Answer with a verified citation and a validity warning](07-answer-with-citation.md) | Done (commit `7241a46`) |
-| 08 | [A faster reranker, measured carefully](08-faster-reranker.md) | Done, waiting for your commit |
+| 08 | [A faster reranker, measured carefully](08-faster-reranker.md) | Done (commit `79af18a`) |
+| 09 | [The naive assistant versus this one: validity traps](09-naive-baseline.md) | Done, waiting for your commit |

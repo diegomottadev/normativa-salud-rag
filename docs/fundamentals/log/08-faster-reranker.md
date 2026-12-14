@@ -1,6 +1,6 @@
 # 08. A faster reranker, measured carefully
 
-**Status:** done (2026-12-14), waiting for your commit. Trello card #13.
+**Status:** done (2026-12-14), commit `79af18a`. You accepted the current time for the demo. Trello card #13.
 Lessons behind it: [4. Evaluation](../04-evaluation.md).
 
 ## What was asked

@@ -60,8 +60,10 @@ def _es_cuota(e: Exception) -> bool:
 class GroqLLM:
     """Prueba los modelos en orden; pasa al siguiente solo si el anterior se quedó sin cuota."""
 
-    def __init__(self, ajustes: Ajustes | None = None):
+    def __init__(self, ajustes: Ajustes | None = None, json: bool = True):
+        """`json=False` pide texto libre: lo usa el asistente ingenuo de comparación."""
         self.ajustes = ajustes or Ajustes()
+        self.json = json
         if not self.ajustes.groq_api_key:
             raise SinClave("Falta GROQ_API_KEY en .env (ver .env.example).")
         self._clientes: dict = {}
@@ -75,7 +77,7 @@ class GroqLLM:
                 api_key=self.ajustes.groq_api_key,
                 temperature=0,
                 max_retries=2,
-                model_kwargs={"response_format": {"type": "json_object"}},
+                model_kwargs={"response_format": {"type": "json_object"}} if self.json else {},
             )
         return self._clientes[modelo]
 
@@ -83,7 +85,8 @@ class GroqLLM:
         ultimo: Exception | None = None
         for modelo in self.ajustes.modelos:
             try:
-                r = self._cliente(modelo).invoke([("system", sistema), ("human", usuario)])
+                mensajes = [("system", sistema)] if sistema else []
+                r = self._cliente(modelo).invoke([*mensajes, ("human", usuario)])
                 return Completado(texto=str(r.content), modelo=modelo)
             except Exception as e:
                 if not _es_cuota(e):
