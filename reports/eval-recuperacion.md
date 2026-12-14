@@ -9,9 +9,9 @@ Set armado por el autor, sin preguntas reales de usuarios. Las preguntas de dev 
 | Modo | Recall@5 | MRR@10 | MAP@10 | nDCG@5 | Trampas falladas | p50 (s) | p95 (s) |
 |---|---|---|---|---|---|---|---|
 | bm25 | 0.38 | 0.27 | 0.27 | 0.29 | 6/13 | 0.0 | 0.0 |
-| densa | 0.69 | 0.54 | 0.53 | 0.55 | 5/13 | 0.0 | 0.1 |
-| hibrida | 0.59 | 0.44 | 0.43 | 0.46 | 6/13 | 0.0 | 0.0 |
-| rerank | 0.72 | 0.68 | 0.68 | 0.68 | 4/13 | 15.1 | 21.9 |
+| densa | 0.69 | 0.54 | 0.53 | 0.55 | 5/13 | 0.0 | 0.0 |
+| hibrida | 0.59 | 0.44 | 0.43 | 0.46 | 6/13 | 0.0 | 0.1 |
+| rerank | 0.72 | 0.67 | 0.68 | 0.67 | 4/13 | 17.0 | 29.2 |
 
 ## Split dev (8 preguntas con respuesta, 2 trampas de vigencia)
 
@@ -20,7 +20,7 @@ Set armado por el autor, sin preguntas reales de usuarios. Las preguntas de dev 
 | bm25 | 0.12 | 0.14 | 0.14 | 0.14 | 2/2 | 0.0 | 0.0 |
 | densa | 0.38 | 0.33 | 0.33 | 0.28 | 2/2 | 0.0 | 4.5 |
 | hibrida | 0.25 | 0.15 | 0.15 | 0.17 | 2/2 | 0.0 | 0.0 |
-| rerank | 0.75 | 0.65 | 0.65 | 0.58 | 2/2 | 19.8 | 26.8 |
+| rerank | 0.75 | 0.66 | 0.66 | 0.58 | 2/2 | 16.7 | 28.3 |
 
 ## Posición del primer artículo correcto, por pregunta
 
@@ -28,7 +28,7 @@ Set armado por el autor, sin preguntas reales de usuarios. Las preguntas de dev 
 
 | Id | Tipo | Pregunta | bm25 | densa | hibrida | rerank |
 |---|---|---|---|---|---|---|
-| t01 | trampa_derogada | ¿Para cuántos días de tratamiento se autoriza la importación por acceso de excepción? | 1 | 5 D | 2 D | 2 D |
+| t01 | trampa_derogada | ¿Para cuántos días de tratamiento se autoriza la importación por acceso de excepción? | 1 | 5 D | 2 D | 3 D |
 | t02 | trampa_derogada | ¿Qué documentos hay que presentar para importar un medicamento no registrado para un paciente? | – D | 10 D | 9 D | – D |
 | t03 | trampa_derogada | ¿Pueden las asociaciones civiles de pacientes importar medicamentos para sus socios? | – D | – D | – D | – D |
 | t04 | trampa_derogada | ¿Se puede vender o hacer publicidad de un medicamento que entró por el régimen de excepción? | – D | 3 D | – D | 1 |
@@ -71,8 +71,8 @@ Set armado por el autor, sin preguntas reales de usuarios. Las preguntas de dev 
 | d05 | parafrasis | ¿Qué tiene que demostrar quien quiere abrir un local que venda remedios con receta? | – | 8 | – | 1 |
 | d06 | parafrasis | ¿Qué necesita un mayorista para vender remedios en otra provincia? | – D | – | – | – |
 | d07 | trampa_derogada | ¿Quién puede pedir un medicamento por acceso de excepción? | 9 D | – D | – D | – D |
-| d08 | trampa_derogada | Si hay una emergencia y el hospital necesita ya un medicamento que no se vende en el país, ¿cómo lo importa? | – D | 4 D | 5 D | 5 D |
-| d09 | sin_respuesta | ¿Cuánto cuesta registrar un cosmético en la ANMAT? | abst. | abst. D | abst. | abst. |
+| d08 | trampa_derogada | Si hay una emergencia y el hospital necesita ya un medicamento que no se vende en el país, ¿cómo lo importa? | – D | 4 D | 5 D | 4 D |
+| d09 | sin_respuesta | ¿Cuánto cuesta registrar un cosmético en la ANMAT? | abst. | abst. D | abst. | abst. D |
 | d10 | sin_respuesta | ¿Qué cubre el Programa Médico Obligatorio en salud mental? | abst. | abst. | abst. | abst. |
 
 ## Puntaje del primer resultado: con respuesta vs. sin respuesta
@@ -87,5 +87,5 @@ Sirve para elegir el umbral de abstención (RN-08), que se calibra en dev.
 | densa | test | 0.852 / 0.884 | 0.838 / 0.850 |
 | hibrida | dev | 0.029 / 0.031 | 0.032 / 0.033 |
 | hibrida | test | 0.029 / 0.032 | 0.031 / 0.033 |
-| rerank | dev | 0.033 / 0.242 | 0.126 / 0.189 |
-| rerank | test | 0.111 / 0.977 | 0.001 / 0.166 |
+| rerank | dev | 0.003 / 0.242 | 0.004 / 0.005 |
+| rerank | test | 0.138 / 0.977 | 0.002 / 0.159 |

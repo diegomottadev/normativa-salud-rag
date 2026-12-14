@@ -1,6 +1,6 @@
 # 07. Answer with a verified citation and a validity warning
 
-**Status:** done and measured with Groq (2026-12-14). Waiting for your commit. Trello card #12.
+**Status:** done and measured with Groq (2026-12-14), commit `7241a46`. Trello card #12.
 Lessons behind it: [3. Answering a question](../03-answering-a-question.md), steps 5 to 7.
 
 ## What was asked

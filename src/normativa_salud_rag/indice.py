@@ -45,6 +45,10 @@ MODOS: tuple[Modo, ...] = ("bm25", "densa", "hibrida", "rerank")
 
 MODELO_EMBEDDINGS = "intfloat/multilingual-e5-small"
 MODELO_RERANKER = "BAAI/bge-reranker-v2-m3"
+# El reranker lee hasta 256 tokens del par pregunta + artículo. La mitad de los artículos tiene
+# menos de 115 tokens y solo 74 de 367 pasan de 256: el ahorro es un 19 %, no la mitad,
+# y los puntajes casi no cambian. Comparación controlada: 1,05 s por par contra 1,29 s. Ver log 08.
+MAX_TOKENS_RERANK = 256
 K_RRF = 60
 PROFUNDIDAD = 50  # cuántos resultados de cada lista entran a la fusión
 CANDIDATOS_DENSA = 8  # el rerank cuesta ~1,4 s por candidato en la Mac Intel (2 hilos)
@@ -143,7 +147,9 @@ class Indice:
         if self._releedor is None:
             from sentence_transformers import CrossEncoder
 
-            self._releedor = CrossEncoder(MODELO_RERANKER, max_length=512, device="cpu")
+            self._releedor = CrossEncoder(
+                MODELO_RERANKER, max_length=MAX_TOKENS_RERANK, device="cpu"
+            )
         return self._releedor
 
     # --- índice denso persistido ---

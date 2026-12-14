@@ -33,4 +33,5 @@ you did not see.
 | 04 | [Complete the list of regulations (15)](04-complete-the-corpus.md) | Done (commit `81c5a4f`) |
 | 05 | [Search the regulations: hybrid index and reranker](05-search-index.md) | Done (commit `9b9bb5d`) |
 | 06 | [Evaluation set and first measurement of the four search modes](06-evaluation-set.md) | Done (commit `cdb9fb9`), waiting for your review of the questions |
-| 07 | [Answer with a verified citation and a validity warning](07-answer-with-citation.md) | Done and measured; waiting for your commit |
+| 07 | [Answer with a verified citation and a validity warning](07-answer-with-citation.md) | Done (commit `7241a46`) |
+| 08 | [A faster reranker, measured carefully](08-faster-reranker.md) | Done, waiting for your commit |
