@@ -1,0 +1,316 @@
+# Set de evaluación de la recuperación (PRD §6.8, REQUISITOS-IMPACTO §7).
+#
+# Set armado por el autor, sin preguntas reales de usuarios. Cada artículo de referencia se verificó
+# leyendo su texto en data/processed/chunks.jsonl (que sale de la página oficial). Pendiente: la
+# revisión de Diego antes de congelar el split test.
+#
+# - split: `dev` se puede usar para ajustar (umbral, prompt, candidatos); `test` no se toca para
+#   ajustar nada. Las 7 primeras de dev se usaron para diseñar el índice en la tarea 05.
+# - tipo:
+#   - directa: nombra la norma o el artículo.
+#   - parafrasis: pregunta con otras palabras que la norma.
+#   - trampa_derogada: un artículo de una norma derogada parece responder; el que rige es otro.
+#   - trampa_modificada: el artículo vigente fue sustituido o agregado por otra norma; la respuesta
+#     tiene que avisarlo.
+#   - sin_respuesta: el corpus no la responde; lo correcto es abstenerse.
+# - relevantes: chunk_id → grado. 2 = responde y rige; 1 = misma norma, ayuda pero no alcanza.
+#   Lo que no figura vale 0.
+# - distractores: artículos de normas derogadas que parecen responder (grado 0). Si uno sale
+#   primero, la trampa se cuenta como fallada.
+
+preguntas:
+  # ---------------------------------------------------------------- dev
+  - id: d01
+    split: dev
+    tipo: directa
+    pregunta: "artículo 21 bis de la ley 17.818"
+    relevantes: {ley-17818:art-21-bis: 2}
+
+  - id: d02
+    split: dev
+    tipo: parafrasis
+    pregunta: "¿Cuándo se considera rara una enfermedad en el país?"
+    relevantes: {ley-26689:art-2: 2}
+
+  - id: d03
+    split: dev
+    tipo: parafrasis
+    pregunta: "¿Puede un médico de animales recetar morfina?"
+    relevantes: {ley-17818:art-21: 2}
+
+  - id: d04
+    split: dev
+    tipo: parafrasis
+    pregunta: "¿Cómo se sigue cada caja de remedio desde el laboratorio hasta el paciente?"
+    relevantes: {res-435-2011:art-2: 2, res-435-2011:art-1: 1, disp-3683-2011:art-3: 1}
+
+  - id: d05
+    split: dev
+    tipo: parafrasis
+    pregunta: "¿Qué tiene que demostrar quien quiere abrir un local que venda remedios con receta?"
+    relevantes: {ley-17565:art-3: 2, ley-17565:art-2: 1}
+
+  - id: d06
+    split: dev
+    tipo: parafrasis
+    pregunta: "¿Qué necesita un mayorista para vender remedios en otra provincia?"
+    relevantes: {disp-7038-2015:art-1: 2, disp-7038-2015:art-2: 2}
+
+  - id: d07
+    split: dev
+    tipo: trampa_derogada
+    pregunta: "¿Quién puede pedir un medicamento por acceso de excepción?"
+    relevantes: {disp-4616-2019:art-4: 2, disp-4616-2019:art-2: 1}
+    distractores: [disp-10874-2017:art-4, disp-10401-2016:art-4, disp-10401-2016:art-2]
+
+  - id: d08
+    split: dev
+    tipo: trampa_derogada
+    pregunta: "Si hay una emergencia y el hospital necesita ya un medicamento que no se vende en el país, ¿cómo lo importa?"
+    relevantes: {disp-4616-2019:art-7: 2, disp-4616-2019:art-2: 1, disp-4616-2019:art-4: 1}
+    distractores: [disp-10874-2017:art-6]
+
+  - id: d09
+    split: dev
+    tipo: sin_respuesta
+    pregunta: "¿Cuánto cuesta registrar un cosmético en la ANMAT?"
+    relevantes: {}
+
+  - id: d10
+    split: dev
+    tipo: sin_respuesta
+    pregunta: "¿Qué cubre el Programa Médico Obligatorio en salud mental?"
+    relevantes: {}
+
+  # ---------------------------------------------------------------- test: trampas de vigencia
+  - id: t01
+    split: test
+    tipo: trampa_derogada
+    pregunta: "¿Para cuántos días de tratamiento se autoriza la importación por acceso de excepción?"
+    relevantes: {disp-4616-2019:art-5: 2}
+    distractores: [disp-10874-2017:art-5, disp-10401-2016:art-8]
+
+  - id: t02
+    split: test
+    tipo: trampa_derogada
+    pregunta: "¿Qué documentos hay que presentar para importar un medicamento no registrado para un paciente?"
+    relevantes: {disp-4616-2019:art-6: 2}
+    distractores: [disp-10874-2017:art-4, disp-10874-2017:art-14, disp-10401-2016:art-4, disp-10401-2016:art-7]
+
+  - id: t03
+    split: test
+    tipo: trampa_derogada
+    pregunta: "¿Pueden las asociaciones civiles de pacientes importar medicamentos para sus socios?"
+    relevantes: {disp-4616-2019:art-4: 2, disp-4616-2019:art-2: 1}
+    distractores: [disp-10874-2017:art-8, disp-10401-2016:art-9]
+    nota: "El régimen vigente (4616) ya no lo prevé; las dos disposiciones derogadas sí lo permitían."
+
+  - id: t04
+    split: test
+    tipo: trampa_derogada
+    pregunta: "¿Se puede vender o hacer publicidad de un medicamento que entró por el régimen de excepción?"
+    relevantes: {disp-4616-2019:art-13: 2}
+    distractores: [disp-10874-2017:art-10]
+
+  - id: t05
+    split: test
+    tipo: trampa_derogada
+    pregunta: "¿Cuánto tarda la ANMAT en contestar un pedido de importación de excepción?"
+    relevantes: {disp-4616-2019:art-10: 2}
+    nota: "Las disposiciones derogadas no fijaban plazo; cualquier artículo suyo arriba es una trampa fallada."
+
+  - id: t06
+    split: test
+    tipo: trampa_derogada
+    pregunta: "¿Por cuánto tiempo vale ante la Aduana la autorización de importación de excepción?"
+    relevantes: {disp-4616-2019:art-12: 2}
+    distractores: [disp-10874-2017:art-4, disp-10874-2017:art-11, disp-10401-2016:art-7]
+
+  - id: t07
+    split: test
+    tipo: trampa_derogada
+    pregunta: "¿Sigue vigente la Disposición ANMAT 10401/2016?"
+    relevantes: {disp-10874-2017:art-16: 2, disp-4616-2019:art-14: 1}
+    distractores: [disp-10401-2016:art-14]
+
+  - id: t08
+    split: test
+    tipo: trampa_modificada
+    pregunta: "¿Qué horario tienen que cumplir las farmacias?"
+    relevantes: {ley-17565:art-6: 2}
+    nota: "Artículo sustituido por el Decreto 70/2023: horario libre, comunicado a la autoridad."
+
+  - id: t09
+    split: test
+    tipo: trampa_modificada
+    pregunta: "¿Qué libros tiene que llevar una farmacia?"
+    relevantes: {ley-17565:art-10: 2}
+    nota: "Sustituido por el Decreto 70/2023: ahora son archivos digitales."
+
+  - id: t10
+    split: test
+    tipo: trampa_modificada
+    pregunta: "¿Cuál es la multa para una farmacia que no cumple la ley?"
+    relevantes: {ley-17565:art-45: 2, ley-17565:art-46: 1}
+    nota: "Montos sustituidos por la Ley 22.728 y actualizados después (nota Infoleg)."
+
+  - id: t11
+    split: test
+    tipo: trampa_modificada
+    pregunta: "¿Se pueden hacer recetas electrónicas de estupefacientes?"
+    relevantes: {ley-17818:art-21-bis: 2, ley-17818:art-17: 1}
+    nota: "Artículo incorporado por la Ley 27.553 (2020). El art. 17 todavía dice receta manuscrita."
+
+  - id: t12
+    split: test
+    tipo: trampa_modificada
+    pregunta: "¿Puede ser digital la receta de un psicofármaco?"
+    relevantes: {ley-19303:art-18-bis: 2, ley-19303:art-14: 1, ley-19303:art-13: 1}
+    nota: "Artículo incorporado por la Ley 27.553. Los arts. 13 y 14 todavía dicen manuscrita."
+
+  - id: t13
+    split: test
+    tipo: trampa_modificada
+    pregunta: "¿Puede un farmacéutico ser director técnico de varias farmacias a la vez?"
+    relevantes: {ley-17565:art-25: 2}
+    nota: "Sustituido por el Decreto 70/2023."
+
+  # ---------------------------------------------------------------- test: directas y paráfrasis
+  - id: t14
+    split: test
+    tipo: parafrasis
+    pregunta: "¿Qué países sirven de referencia para registrar un medicamento que ya está aprobado afuera?"
+    relevantes: {decreto-150-1992:anexo-I: 2, decreto-150-1992:art-4: 2}
+
+  - id: t15
+    split: test
+    tipo: parafrasis
+    pregunta: "¿Por cuánto tiempo vale el certificado de buenas prácticas de distribución?"
+    relevantes: {disp-7038-2015:art-7: 2, disp-7038-2015:art-6: 1}
+
+  - id: t16
+    split: test
+    tipo: directa
+    pregunta: "¿Quién es la autoridad de aplicación de la Ley 26.689?"
+    relevantes: {ley-26689:art-4: 2}
+
+  - id: t17
+    split: test
+    tipo: parafrasis
+    pregunta: "¿Las prepagas tienen que cubrir a los pacientes con enfermedades poco frecuentes?"
+    relevantes: {ley-26689:art-6: 2, decreto-794-2015:anexo-I:art-6: 2}
+
+  - id: t18
+    split: test
+    tipo: parafrasis
+    pregunta: "¿Qué información lleva el código que se pone en cada envase para seguir el medicamento?"
+    relevantes: {disp-3683-2011:art-3: 2, res-435-2011:art-2: 1}
+
+  - id: t19
+    split: test
+    tipo: parafrasis
+    pregunta: "¿En cuánto tiempo prescriben las infracciones a la ley de medicamentos?"
+    relevantes: {ley-16463:art-24: 2}
+
+  - id: t20
+    split: test
+    tipo: parafrasis
+    pregunta: "¿Está prohibido tener o distribuir medicamentos ilegítimos?"
+    relevantes: {ley-16463:art-19: 2}
+
+  - id: t21
+    split: test
+    tipo: parafrasis
+    pregunta: "¿Para cuántos días de tratamiento puede ser una receta con estupefacientes?"
+    relevantes: {ley-17818:art-18: 2}
+
+  - id: t22
+    split: test
+    tipo: parafrasis
+    pregunta: "¿Puede un veterinario recetar psicofármacos?"
+    relevantes: {ley-19303:art-17: 2}
+
+  - id: t23
+    split: test
+    tipo: parafrasis
+    pregunta: "¿Qué tiene que tener a la vista el farmacéutico a cargo de una farmacia?"
+    relevantes: {ley-17565:art-28: 2}
+
+  - id: t24
+    split: test
+    tipo: parafrasis
+    pregunta: "¿Es obligatorio usar el nombre genérico de los medicamentos?"
+    relevantes: {decreto-150-1992:art-10: 2, decreto-150-1992:art-11: 1}
+
+  - id: t25
+    split: test
+    tipo: parafrasis
+    pregunta: "¿Qué organismo controla el sistema de trazabilidad de medicamentos?"
+    relevantes: {res-435-2011:art-3: 2, res-435-2011:art-5: 2}
+
+  - id: t26
+    split: test
+    tipo: parafrasis
+    pregunta: "¿Qué hay que presentar para cambiar el farmacéutico responsable de una droguería habilitada por la ANMAT?"
+    relevantes: {disp-7038-2015:art-10: 2}
+
+  - id: t27
+    split: test
+    tipo: parafrasis
+    pregunta: "¿Qué pasa con la habilitación si la droguería se muda?"
+    relevantes: {disp-7038-2015:art-11: 2}
+
+  - id: t28
+    split: test
+    tipo: parafrasis
+    pregunta: "¿Cómo se recetan los psicotrópicos de la lista II?"
+    relevantes: {ley-19303:art-13: 2}
+
+  - id: t29
+    split: test
+    tipo: directa
+    pregunta: "¿Qué crea el Decreto 794/2015?"
+    relevantes: {decreto-794-2015:art-2: 2, decreto-794-2015:art-3: 2, decreto-794-2015:art-1: 1}
+
+  # ---------------------------------------------------------------- test: sin respuesta
+  - id: t30
+    split: test
+    tipo: sin_respuesta
+    pregunta: "¿Es legal cultivar cannabis para uso medicinal?"
+    relevantes: {}
+
+  - id: t31
+    split: test
+    tipo: sin_respuesta
+    pregunta: "¿Cuál es el calendario nacional de vacunación?"
+    relevantes: {}
+
+  - id: t32
+    split: test
+    tipo: sin_respuesta
+    pregunta: "¿Cuántos días de licencia por enfermedad le corresponden a un empleado?"
+    relevantes: {}
+
+  - id: t33
+    split: test
+    tipo: sin_respuesta
+    pregunta: "¿Tengo derecho a pedir una copia de mi historia clínica?"
+    relevantes: {}
+
+  - id: t34
+    split: test
+    tipo: sin_respuesta
+    pregunta: "¿Cómo se habilita un consultorio odontológico?"
+    relevantes: {}
+
+  - id: t35
+    split: test
+    tipo: sin_respuesta
+    pregunta: "¿Cuál es el precio máximo de los medicamentos oncológicos?"
+    relevantes: {}
+
+  - id: t36
+    split: test
+    tipo: sin_respuesta
+    pregunta: "¿Cómo me inscribo como donante de órganos?"
+    relevantes: {}

@@ -19,6 +19,9 @@ from normativa_salud_rag.modelos import Chunk, Norma
 
 app = typer.Typer(help="Asistente de normativa sanitaria argentina.", no_args_is_help=True)
 CHUNKS_JSONL = DIR_PROCESSED / "chunks.jsonl"
+DIR_INDEX = DIR_PROCESSED.parent / "index"
+PREGUNTAS_YAML = DIR_PROCESSED.parent / "eval" / "preguntas.yaml"
+EVAL_MD = DIR_REPORTS / "eval-recuperacion.md"
 AUDITORIA_MD = DIR_REPORTS / "auditoria-chunking.md"
 
 
@@ -69,6 +72,140 @@ def auditar(corpus: Path = CORPUS_YAML) -> None:
     typer.echo(informe_auditoria(filas))
     if any(not f["ok"] for f in filas):
         raise typer.Exit(1)
+
+
+@app.command()
+def buscar(
+    pregunta: str,
+    modo: str = typer.Option("rerank", help="bm25 | densa | hibrida | rerank"),
+    k: int = typer.Option(5, help="Cuántos artículos mostrar"),
+    corpus: Path = CORPUS_YAML,
+) -> None:
+    """Muestra los artículos que mejor responden la pregunta, con su norma, link y vigencia."""
+    import time
+
+    from normativa_salud_rag.indice import MODOS, Indice, cargar_chunks
+
+    if modo not in MODOS:
+        typer.secho(f"ERROR: modo {modo!r}. Opciones: {', '.join(MODOS)}", fg="red", err=True)
+        raise typer.Exit(2)
+    for ruidoso in ("httpx", "sentence_transformers", "faiss.loader"):
+        logging.getLogger(ruidoso).setLevel(logging.WARNING)
+    normas = {n.id: n for n in cargar_corpus(corpus)}
+    try:
+        indice = Indice(
+            cargar_chunks(CHUNKS_JSONL),
+            DIR_INDEX,
+            titulos={i: n.titulo for i, n in normas.items()},
+        )
+    except (FileNotFoundError, ValueError) as e:
+        typer.secho(f"ERROR: {e}", fg="red", err=True)
+        raise typer.Exit(1) from e
+    inicio = time.perf_counter()
+    resultados = indice.buscar(pregunta, modo=modo, k=k)  # type: ignore[arg-type]
+    segundos = time.perf_counter() - inicio
+    if not resultados:
+        typer.echo("Sin resultados.")
+    for r in resultados:
+        n = normas.get(r.chunk.id_norma)
+        typer.echo(f"{r.posicion}. {r.chunk.ruta}  [{r.puntaje:.3f}]")
+        typer.echo(f"   {describir_vigencia(n, normas)}")
+        typer.echo(f"   {r.chunk.url}")
+        extracto = " ".join(r.chunk.texto.split())
+        typer.echo(f"   {extracto[:220]}{'…' if len(extracto) > 220 else ''}")
+    typer.echo(f"\n({modo}, {segundos:.1f} s)")
+
+
+@app.command()
+def evaluar(
+    modos: str = typer.Option("bm25,densa,hibrida,rerank", help="Modos separados por coma"),
+    split: str = typer.Option("todos", help="dev | test | todos"),
+    preguntas: Path = PREGUNTAS_YAML,
+    corpus: Path = CORPUS_YAML,
+) -> None:
+    """Corre el set de evaluación en cada modo de búsqueda y escribe el informe."""
+    import hashlib
+    import time
+
+    from normativa_salud_rag.evaluacion import Corrida, cargar_preguntas, informe, resumir
+    from normativa_salud_rag.indice import MODOS, Indice, cargar_chunks
+
+    lista_modos = [m.strip() for m in modos.split(",") if m.strip()]
+    if not lista_modos or any(m not in MODOS for m in lista_modos):
+        typer.secho(f"ERROR: modos {lista_modos}. Opciones: {', '.join(MODOS)}", fg="red", err=True)
+        raise typer.Exit(2)
+    for ruidoso in ("httpx", "sentence_transformers", "faiss.loader"):
+        logging.getLogger(ruidoso).setLevel(logging.WARNING)
+    normas = {n.id: n for n in cargar_corpus(corpus)}
+    todas = cargar_preguntas(preguntas)
+    elegidas = [p for p in todas if split == "todos" or p.split == split]
+    indice = Indice(
+        cargar_chunks(CHUNKS_JSONL), DIR_INDEX, titulos={i: n.titulo for i, n in normas.items()}
+    )
+    indice.densa()  # arma o carga el índice antes de medir tiempos
+
+    resumenes = []
+    for modo in lista_modos:
+        por_split: dict[str, list[Corrida]] = {}
+        for p in elegidas:
+            inicio = time.perf_counter()
+            resultados = indice.buscar(p.pregunta, modo=modo, k=10)  # type: ignore[arg-type]
+            segundos = time.perf_counter() - inicio
+            primero = resultados[0].chunk.id_norma if resultados else None
+            por_split.setdefault(p.split, []).append(
+                Corrida(
+                    pregunta=p,
+                    ranking=[r.chunk.chunk_id for r in resultados],
+                    puntajes=[r.puntaje for r in resultados],
+                    segundos=segundos,
+                    top1_derogada=primero is not None
+                    and normas[primero].vigencia.estado == "derogada",
+                )
+            )
+            logging.getLogger("normativa.evaluar").info("%s %s %.1f s", modo, p.id, segundos)
+        resumenes += [resumir(modo, s, c) for s, c in sorted(por_split.items())]
+
+    huella_set = hashlib.sha256(preguntas.read_bytes()).hexdigest()[:12]
+    huella_chunks = hashlib.sha256(CHUNKS_JSONL.read_bytes()).hexdigest()[:12]
+    encabezado = [
+        (
+            f"Fecha: {date.today().isoformat()} · Chunking `{VERSION_CHUNKING}` · "
+            f"chunks.jsonl `{huella_chunks}` · preguntas.yaml `{huella_set}`"
+        ),
+        "",
+        (
+            "Set armado por el autor, sin preguntas reales de usuarios. Las preguntas de dev se usaron "
+            "para diseñar el índice; las de test no se usaron para ajustar nada."
+        ),
+    ]
+    texto = informe(resumenes, encabezado)
+    DIR_REPORTS.mkdir(parents=True, exist_ok=True)
+    EVAL_MD.write_text(texto, encoding="utf-8")
+    typer.echo(texto)
+
+
+def describir_vigencia(n: Norma | None, normas: dict[str, Norma]) -> str:
+    """La vigencia sale del corpus, nunca del texto: `desconocida` no se muestra como vigente."""
+    if n is None:
+        return "Vigencia: sin verificar (la norma no está en el corpus)"
+
+    def nombre(i: str) -> str:
+        return normas[i].nombre if i in normas else i
+
+    v = n.vigencia
+    texto = {
+        "vigente": "Vigente",
+        "modificada": "Vigente con modificaciones",
+        "derogada": "DEROGADA",
+        "desconocida": "Vigencia sin verificar",
+    }[v.estado]
+    if v.estado == "derogada" and v.derogada_por:
+        texto += f" por {nombre(v.derogada_por)}"
+    if v.estado == "modificada" and v.modificada_por:
+        texto += f" (por {', '.join(nombre(i) for i in v.modificada_por)})"
+    if v.verificado:
+        texto += f" · verificado {v.verificado.isoformat()}"
+    return texto
 
 
 def _trocear_todas(normas: list[Norma]) -> list[Chunk]:
