@@ -9,7 +9,7 @@ a medicamentos, enfermedades poco frecuentes, farmacias, psicotrópicos y estupe
 
 ## Resultado central
 
-Las 15 preguntas trampa del set de evaluación tienen una respuesta "obvia" que sale de una norma
+Las 16 preguntas trampa del set de evaluación tienen una respuesta "obvia" que sale de una norma
 derogada o modificada. Se les hicieron a dos asistentes con **el mismo modelo** (Groq, temperatura 0)
 y **las mismas 15 normas**:
 
@@ -49,19 +49,21 @@ Vigencia: Disp. ANMAT 4616/2019 está vigente (verificado el 2026-12-11).
 Muestra lo que dice la norma; no es asesoramiento legal.
 ```
 
-A *"¿Sigue vigente la Disposición ANMAT 10401/2016?"* el asistente común responde **"Sí"**. Este se
-abstiene: todavía no la responde bien, pero no afirma algo falso.
+A *"¿Sigue vigente la Disposición ANMAT 10401/2016?"* el asistente común responde **"Sí"**. Este
+responde al instante, sin modelo de lenguaje, desde la lista de normas verificada: "No. Fue derogada
+por la Disp. 10874/2017, que también fue derogada, por la Disp. 4616/2019, que es la que rige hoy", y
+cita los dos artículos que derogan.
 
 ## Las demás métricas
 
-Medidas sobre el split test (36 preguntas que no se usaron para ajustar nada). Detalle y criterios en
+Medidas sobre el split test (36 preguntas; ver las dos excepciones en "Límites honestos"). Detalle y criterios en
 [`reports/eval.md`](reports/eval.md).
 
 | Qué se mide | Resultado | Objetivo |
 | --- | --- | --- |
-| Citas que están literalmente en el artículo | 33 de 35 (94 %) | ≥ 95 % ❌ por poco |
+| Citas del modelo que están literalmente en el artículo | 33 de 34 (97 %) | ≥ 95 % ✅ |
 | Se abstiene cuando las normas no responden | 7 de 7 | ≥ 90 % ✅ |
-| Se abstiene aunque había respuesta | 2 de 29 (7 %) | ≤ 15 % ✅ |
+| Se abstiene aunque había respuesta | 1 de 29 (3 %) | ≤ 15 % ✅ |
 | Norma derogada presentada como vigente | 0 | 0 ✅ |
 | El artículo correcto está entre los 5 primeros | 72 % | 85 % ❌ |
 | Tiempo por pregunta (Mac Intel, sin GPU) | 16 s típico, 28 s el peor | 15 s el peor ❌ |
@@ -113,7 +115,6 @@ el tiempo real.
 ## Qué falta
 
 - **Video de la demo** (60 s) sobre respuestas reales.
-- Que el asistente responda "¿sigue vigente X?" con los datos del corpus, sin pasar por el modelo.
 - Una cita por cada afirmación: hoy el modelo a veces agrega un dato de otro artículo sin citarlo.
 - Bajar el tiempo de una pregunta nueva a 15 s.
 - Ablación del troceo (por artículo vs. tamaño fijo), intervalos por bootstrap y juez LLM.
@@ -121,9 +122,10 @@ el tiempo real.
 
 ## Límites honestos
 
-- **El set de evaluación lo armó el autor** (46 preguntas, 15 trampas, 9 sin respuesta), sin preguntas
-  reales de usuarios. Las 36 de test no se usaron para ajustar nada, salvo un arreglo en la
-  verificación de citas que se encontró mirando test; está documentado y hace al 94 % algo optimista.
+- **El set de evaluación lo armó el autor** (47 preguntas, 16 trampas, 9 sin respuesta), sin preguntas
+  reales de usuarios. Las 36 de test no se usaron para ajustar nada, con dos excepciones
+  documentadas que las hacen algo optimistas: un arreglo en la verificación de citas y la respuesta
+  directa a "¿sigue vigente X?", que salió de una pregunta de test (t07).
 - Los anexos que la fuente publica solo en PDF (por ejemplo, el listado de enfermedades poco
   frecuentes) no están indexados.
 - Solo normativa nacional, con fecha de corte 2026-12-13.

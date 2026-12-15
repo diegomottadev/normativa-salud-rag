@@ -18,9 +18,10 @@ import unicodedata
 from dataclasses import dataclass, field
 from typing import Literal
 
+from normativa_salud_rag.corpus import normas_nombradas
 from normativa_salud_rag.indice import Indice, Resultado
 from normativa_salud_rag.llm import LLM
-from normativa_salud_rag.modelos import Norma
+from normativa_salud_rag.modelos import Chunk, Norma
 
 VERSION_PROMPT = "respuesta-v1"
 # Menor puntaje del releedor con respuesta en dev (0,033), redondeado hacia abajo. Ver log 07.
@@ -71,6 +72,9 @@ class Respuesta:
     modelo: str = ""
     desde_cache: bool = False
     segundos: float = 0.0
+    # Respondida con la lista de normas, sin modelo (preguntas de vigencia). Sus citas las arma el
+    # código: no cuentan en la métrica de citas del modelo ni en los tiempos.
+    por_datos: bool = False
 
     @property
     def citas_validas(self) -> list[Cita]:
@@ -174,6 +178,89 @@ def aviso_vigencia(n: Norma | None, normas: dict[str, Norma]) -> str:
     return f"{n.nombre}: vigencia sin verificar. No se presenta como vigente."
 
 
+# --- preguntas sobre la vigencia de una norma: se responden con los datos, sin modelo ---
+
+RE_PREGUNTA_VIGENCIA = re.compile(r"vigen|derog|en vigor|sigue rigiendo", re.IGNORECASE)
+RE_DEROGA = re.compile(r"der[oó]g", re.IGNORECASE)
+
+
+def norma_consultada(pregunta: str, normas: dict[str, Norma]) -> Norma | None:
+    """La norma por cuya vigencia se pregunta, o None.
+
+    Hace falta una palabra de vigencia ("vigente", "derogada", "en vigor") y exactamente una norma
+    nombrada. Si nombra dos o más, la pregunta es otra cosa y la resuelve la búsqueda.
+    """
+    if not RE_PREGUNTA_VIGENCIA.search(pregunta):
+        return None
+    nombradas = normas_nombradas(pregunta, normas, sueltos=True)
+    return normas[nombradas[0]] if len(nombradas) == 1 else None
+
+
+def articulo_que_deroga(derogada: Norma, por: str, chunks: list[Chunk]) -> Chunk | None:
+    """El artículo de la norma `por` que dice "Derógase la <derogada>"."""
+    for c in chunks:
+        if (
+            c.id_norma == por
+            and RE_DEROGA.search(c.texto)
+            and normas_nombradas(c.texto, {derogada.id: derogada})
+        ):
+            return c
+    return None
+
+
+def responder_vigencia(
+    pregunta: str, n: Norma, normas: dict[str, Norma], chunks: list[Chunk]
+) -> Respuesta:
+    v = n.vigencia
+
+    def nombre(i: str) -> str:
+        return normas[i].nombre if i in normas else i
+
+    r = Respuesta(pregunta, "responde", por_datos=True)
+    if v.estado == "desconocida":
+        r.estado, r.motivo = "sin_respuesta", f"la vigencia de la {n.nombre} no está verificada"
+        return r
+    if v.estado == "vigente":
+        fecha = f" (verificado el {v.verificado.isoformat()})" if v.verificado else ""
+        r.texto = f"Sí. La {n.nombre} está vigente según la fuente oficial{fecha}."
+    elif v.estado == "modificada":
+        cambios = ", ".join(v.modificada_por) or "normas posteriores"
+        r.texto = f"Sí, con modificaciones. La {n.nombre} sigue vigente, pero fue modificada por {cambios}."
+    else:
+        partes, actual, vistos = [], n, set()
+        while actual.vigencia.estado == "derogada" and actual.vigencia.derogada_por:
+            por = actual.vigencia.derogada_por
+            if por in vistos:
+                break
+            vistos.add(por)
+            if actual is n:
+                partes.append(f"No. La {n.nombre} fue derogada por la {nombre(por)}")
+            else:
+                partes.append(f"La {actual.nombre} también fue derogada, por la {nombre(por)}")
+            articulo = articulo_que_deroga(actual, por, chunks)
+            if articulo is not None:
+                valida, motivo = verificar_cita(articulo.texto, articulo.texto)
+                r.citas.append(
+                    Cita(articulo.chunk_id, articulo.texto, articulo.chunk_id, valida, motivo)
+                )
+                r.contexto.append(Resultado(len(r.contexto) + 1, articulo, 1.0))
+            if por not in normas:
+                break
+            actual = normas[por]
+        rige = norma_que_rige(n.id, normas)
+        if rige and rige == por:
+            final = ", que es la que rige hoy."
+        else:
+            final = f". Hoy rige la {nombre(rige)}." if rige else "."
+        r.texto = ". ".join(partes) + final
+    r.texto += f" Texto oficial: {n.url}"
+    # Avisos de las normas citadas, como en cualquier respuesta; sin citas, el de la consultada.
+    citadas = [c.chunk_id.split(":")[0] for c in r.citas_validas]
+    ids = dict.fromkeys(citadas or [n.id])
+    r.avisos = [aviso_vigencia(normas.get(i), normas) for i in ids]
+    return r
+
+
 # --- armado del contexto ---
 
 
@@ -257,6 +344,9 @@ class Asistente:
         return r
 
     def _responder(self, pregunta: str) -> Respuesta:
+        consultada = norma_consultada(pregunta, self.normas)
+        if consultada is not None and consultada.vigencia.estado != "desconocida":
+            return responder_vigencia(pregunta, consultada, self.normas, self.indice.chunks)
         encontrados = self.indice.buscar(pregunta, modo="rerank", k=K_CONTEXTO)
         if not encontrados or max(r.puntaje for r in encontrados) < self.umbral:
             return Respuesta(

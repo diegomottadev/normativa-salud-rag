@@ -18,6 +18,7 @@ import re
 import time
 from dataclasses import dataclass, field
 
+from normativa_salud_rag.corpus import normas_nombradas
 from normativa_salud_rag.indice import Indice, Resultado
 from normativa_salud_rag.llm import LLM
 from normativa_salud_rag.modelos import Norma
@@ -58,29 +59,6 @@ class Correccion:
 def armar_prompt(pregunta: str, contexto: list[Resultado]) -> str:
     bloques = [f"[{i}] {r.chunk.ruta}\n{r.chunk.texto}" for i, r in enumerate(contexto, start=1)]
     return PLANTILLA.format(contexto="\n\n".join(bloques), pregunta=pregunta)
-
-
-_TIPO = r"(?:ley|decreto|disposici[oó]n|disp\.?|resoluci[oó]n|res\.?)"
-
-
-def normas_nombradas(texto: str, normas: dict[str, Norma]) -> list[str]:
-    """Normas que el texto nombra: "Disp. 10.401", "Ley 17565" o "4616/2019".
-
-    El número tiene que ir después del tipo de norma o antes de "/año": así "art. 150" no se
-    confunde con el Decreto 150/1992.
-    """
-    plano = re.sub(r"(?<=\d)\.(?=\d{3}\b)", "", texto)
-    nombradas = []
-    for i, n in normas.items():
-        num = re.sub(r"\D", "", n.numero)
-        anio = str(n.anio)
-        patrones = [
-            rf"\b{_TIPO}[^\d\n]{{0,25}}(?<!\d){num}(?!\d)",
-            rf"(?<!\d){num}/(?:{anio}|{anio[2:]})(?!\d)",
-        ]
-        if any(re.search(p, plano, re.IGNORECASE) for p in patrones):
-            nombradas.append(i)
-    return nombradas
 
 
 def corregir_trampa(texto: str, chunks_citados: list[str], normas: dict[str, Norma]) -> Correccion:

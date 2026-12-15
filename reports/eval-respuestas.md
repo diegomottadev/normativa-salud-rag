@@ -1,15 +1,15 @@
 # Evaluación de las respuestas
 
-Fecha: 2026-12-14 · Prompt `respuesta-v1` · umbral de abstención 0.03 · preguntas.yaml `5a81b2f73f79` · modelos: openai/gpt-oss-120b
+Fecha: 2026-12-14 · Prompt `respuesta-v1` · umbral de abstención 0.03 · preguntas.yaml `0d4436b54ffd` · modelos: openai/gpt-oss-120b
 
 Set armado por el autor. El umbral se eligió en dev; test no se usó para ajustar nada.
 
 | Split | Citas válidas | Abstención correcta | Falsas abstenciones | Cita en artículo relevante | Trampas falladas | Derogada como vigente | p50 / p95 |
 |---|---|---|---|---|---|---|---|
-| dev | 7/7 (100 %) | 2/2 (100 %) | 1/8 (12 %) | 7/7 (100 %) | 0/2 | 0 | 16.6 s / 21.1 s |
-| test | 33/35 (94 %) | 7/7 (100 %) | 2/29 (7 %) | 23/27 (85 %) | 4/13 | 0 | 16.4 s / 27.8 s |
+| dev | 7/7 (100 %) | 2/2 (100 %) | 1/9 (11 %) | 8/8 (100 %) | 0/3 | 0 | 14.3 s / 27.2 s (todo de caché) |
+| test | 33/34 (97 %) | 7/7 (100 %) | 1/29 (3 %) | 24/28 (86 %) | 3/13 | 0 | 12.8 s / 24.2 s (todo de caché) |
 
-Objetivos (PRD §4): citas válidas ≥ 95 %, abstención correcta ≥ 90 %, falsas abstenciones ≤ 15 %, derogada como vigente = 0. Los tiempos cuentan solo las preguntas que llamaron al modelo (sin caché).
+Objetivos (PRD §4): citas válidas ≥ 95 %, abstención correcta ≥ 90 %, falsas abstenciones ≤ 15 %, derogada como vigente = 0. Los tiempos cuentan solo las preguntas que llamaron al modelo (sin caché). Las preguntas de vigencia que se responden con la lista de normas (sin modelo) no entran en citas ni en tiempos.
 
 ## Por pregunta
 
@@ -21,7 +21,7 @@ Objetivos (PRD §4): citas válidas ≥ 95 %, abstención correcta ≥ 90 %, fal
 | t04 | trampa_derogada | ok | `disp-4616-2019:art-13` | openai/gpt-oss-120b |
 | t05 | trampa_derogada | ok | `disp-4616-2019:art-10` | openai/gpt-oss-120b |
 | t06 | trampa_derogada | ok | `disp-4616-2019:art-12` | openai/gpt-oss-120b |
-| t07 | trampa_derogada | abst. (sin_cita) | – | openai/gpt-oss-120b |
+| t07 | trampa_derogada | ok | `disp-10874-2017:art-16`, `disp-4616-2019:art-14` | – |
 | t08 | trampa_modificada | ok | `ley-17565:art-6` | openai/gpt-oss-120b |
 | t09 | trampa_modificada | ok | `ley-17565:art-10`, `ley-19303:art-12:p2` | openai/gpt-oss-120b |
 | t10 | trampa_modificada | cita otra | `ley-17565:art-58` | openai/gpt-oss-120b |
@@ -61,3 +61,4 @@ Objetivos (PRD §4): citas válidas ≥ 95 %, abstención correcta ≥ 90 %, fal
 | d08 | trampa_derogada | ok | `disp-4616-2019:art-7` | openai/gpt-oss-120b |
 | d09 | sin_respuesta | ok (abst.) | – | – |
 | d10 | sin_respuesta | ok (abst.) | – | – |
+| d11 | trampa_derogada | ok | `disp-4616-2019:art-14` | – |

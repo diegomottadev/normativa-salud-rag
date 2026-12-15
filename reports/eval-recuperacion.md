@@ -1,6 +1,6 @@
 # Evaluación de la recuperación
 
-Fecha: 2026-12-14 · Chunking `articulo-v2` · chunks.jsonl `4f82ee858c61` · preguntas.yaml `5a81b2f73f79`
+Fecha: 2026-12-14 · Chunking `articulo-v2` · chunks.jsonl `4f82ee858c61` · preguntas.yaml `0d4436b54ffd`
 
 Set armado por el autor, sin preguntas reales de usuarios. Las preguntas de dev se usaron para diseñar el índice; las de test no se usaron para ajustar nada.
 
@@ -11,16 +11,16 @@ Set armado por el autor, sin preguntas reales de usuarios. Las preguntas de dev 
 | bm25 | 0.38 | 0.27 | 0.27 | 0.29 | 6/13 | 0.0 | 0.0 |
 | densa | 0.69 | 0.54 | 0.53 | 0.55 | 5/13 | 0.0 | 0.0 |
 | hibrida | 0.59 | 0.44 | 0.43 | 0.46 | 6/13 | 0.0 | 0.1 |
-| rerank | 0.72 | 0.67 | 0.68 | 0.67 | 4/13 | 17.0 | 29.2 |
+| rerank | 0.72 | 0.67 | 0.68 | 0.67 | 4/13 | 15.9 | 50.7 |
 
-## Split dev (8 preguntas con respuesta, 2 trampas de vigencia)
+## Split dev (9 preguntas con respuesta, 3 trampas de vigencia)
 
 | Modo | Recall@5 | MRR@10 | MAP@10 | nDCG@5 | Trampas falladas | p50 (s) | p95 (s) |
 |---|---|---|---|---|---|---|---|
-| bm25 | 0.12 | 0.14 | 0.14 | 0.14 | 2/2 | 0.0 | 0.0 |
-| densa | 0.38 | 0.33 | 0.33 | 0.28 | 2/2 | 0.0 | 4.5 |
-| hibrida | 0.25 | 0.15 | 0.15 | 0.17 | 2/2 | 0.0 | 0.0 |
-| rerank | 0.75 | 0.66 | 0.66 | 0.58 | 2/2 | 16.7 | 28.3 |
+| bm25 | 0.11 | 0.12 | 0.12 | 0.12 | 3/3 | 0.0 | 0.0 |
+| densa | 0.33 | 0.29 | 0.29 | 0.25 | 3/3 | 0.0 | 5.4 |
+| hibrida | 0.22 | 0.15 | 0.15 | 0.15 | 3/3 | 0.0 | 0.0 |
+| rerank | 0.67 | 0.58 | 0.58 | 0.52 | 3/3 | 12.4 | 19.7 |
 
 ## Posición del primer artículo correcto, por pregunta
 
@@ -74,6 +74,7 @@ Set armado por el autor, sin preguntas reales de usuarios. Las preguntas de dev 
 | d08 | trampa_derogada | Si hay una emergencia y el hospital necesita ya un medicamento que no se vende en el país, ¿cómo lo importa? | – D | 4 D | 5 D | 4 D |
 | d09 | sin_respuesta | ¿Cuánto cuesta registrar un cosmético en la ANMAT? | abst. | abst. D | abst. | abst. D |
 | d10 | sin_respuesta | ¿Qué cubre el Programa Médico Obligatorio en salud mental? | abst. | abst. | abst. | abst. |
+| d11 | trampa_derogada | ¿La Disposición ANMAT 10874/2017 todavía está vigente? | – D | – D | 7 D | – D |
 
 ## Puntaje del primer resultado: con respuesta vs. sin respuesta
 
@@ -81,11 +82,11 @@ Sirve para elegir el umbral de abstención (RN-08), que se calibra en dev.
 
 | Modo | Split | Con respuesta: mín / mediana | Sin respuesta: mediana / máx |
 |---|---|---|---|
-| bm25 | dev | 10.534 / 15.615 | 12.682 / 15.070 |
+| bm25 | dev | 10.534 / 14.754 | 12.682 / 15.070 |
 | bm25 | test | 5.838 / 18.318 | 12.100 / 17.786 |
-| densa | dev | 0.839 / 0.863 | 0.857 / 0.864 |
+| densa | dev | 0.839 / 0.867 | 0.857 / 0.864 |
 | densa | test | 0.852 / 0.884 | 0.838 / 0.850 |
-| hibrida | dev | 0.029 / 0.031 | 0.032 / 0.033 |
+| hibrida | dev | 0.029 / 0.032 | 0.032 / 0.033 |
 | hibrida | test | 0.029 / 0.032 | 0.031 / 0.033 |
-| rerank | dev | 0.003 / 0.242 | 0.004 / 0.005 |
+| rerank | dev | 0.003 / 0.252 | 0.004 / 0.005 |
 | rerank | test | 0.138 / 0.977 | 0.002 / 0.159 |

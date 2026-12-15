@@ -91,7 +91,14 @@ def resumir_respuestas(split: str, corridas: list[CorridaRespuesta]) -> ResumenR
     con = [c for c in corridas if c.pregunta.tipo != "sin_respuesta"]
     respondidas = [c for c in con if not c.abstuvo]
     trampas = [c for c in con if c.pregunta.es_trampa]
-    nuevas = [c.respuesta.segundos for c in corridas if not c.respuesta.desde_cache]
+    del_modelo = [c for c in corridas if not c.respuesta.por_datos]
+    # Tiempo de una pregunta nueva: solo las que llamaron de verdad al modelo (no las de caché ni
+    # las que se abstuvieron antes de llamarlo).
+    nuevas = [
+        c.respuesta.segundos
+        for c in del_modelo
+        if c.respuesta.modelo and not c.respuesta.desde_cache
+    ]
     tiempos = nuevas or [c.respuesta.segundos for c in corridas]
     return ResumenRespuestas(
         split=split,
@@ -102,8 +109,8 @@ def resumir_respuestas(split: str, corridas: list[CorridaRespuesta]) -> ResumenR
         falsas_abstenciones=sum(c.abstuvo for c in con),
         respondidas=len(respondidas),
         con_cita_relevante=sum(c.cita_relevante for c in respondidas),
-        citas_emitidas=sum(len(c.respuesta.citas) for c in corridas),
-        citas_validas=sum(len(c.respuesta.citas_validas) for c in corridas),
+        citas_emitidas=sum(len(c.respuesta.citas) for c in del_modelo),
+        citas_validas=sum(len(c.respuesta.citas_validas) for c in del_modelo),
         trampas=len(trampas),
         trampas_falladas=sum(c.abstuvo or not c.cita_gold for c in trampas),
         derogadas_como_vigentes=sum(c.derogada_como_vigente for c in corridas),
@@ -142,7 +149,8 @@ def informe_respuestas(
         (
             "Objetivos (PRD §4): citas válidas ≥ 95 %, abstención correcta ≥ 90 %, falsas "
             "abstenciones ≤ 15 %, derogada como vigente = 0. Los tiempos cuentan solo las "
-            "preguntas que llamaron al modelo (sin caché)."
+            "preguntas que llamaron al modelo (sin caché). Las preguntas de vigencia que se "
+            "responden con la lista de normas (sin modelo) no entran en citas ni en tiempos."
         ),
         "",
         "## Por pregunta",

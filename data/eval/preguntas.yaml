@@ -82,6 +82,15 @@ preguntas:
     pregunta: "¿Qué cubre el Programa Médico Obligatorio en salud mental?"
     relevantes: {}
 
+  # Sumada en la tarea 12 (2026-12-14), cuando las preguntas de vigencia pasaron a responderse con
+  # la lista de normas: la idea salió de t07 (test), y esta es su par de dev.
+  - id: d11
+    split: dev
+    tipo: trampa_derogada
+    pregunta: "¿La Disposición ANMAT 10874/2017 todavía está vigente?"
+    relevantes: {disp-4616-2019:art-14: 2}
+    distractores: [disp-10874-2017:art-1]
+
   # ---------------------------------------------------------------- test: trampas de vigencia
   - id: t01
     split: test

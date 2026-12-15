@@ -238,7 +238,8 @@ def formatear_respuesta(r) -> str:
         for c in r.citas_validas:
             chunk = por_id[c.chunk_id]
             lineas += [f"  «{' '.join(c.texto.split())}»", f"  — {chunk.ruta}", f"    {chunk.url}"]
-        lineas.append("")
+        if r.citas_validas:
+            lineas.append("")
         lineas += [f"Vigencia: {a}" for a in r.avisos]
     origen = "caché" if r.desde_cache else (r.modelo or "sin llamar al modelo")
     lineas += [

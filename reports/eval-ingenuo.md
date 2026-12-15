@@ -1,16 +1,16 @@
 # Asistente ingenuo vs. este asistente: trampas de vigencia
 
-Fecha: 2026-12-14 · preguntas.yaml `5a81b2f73f79` · prompts `ingenuo-v1` / `respuesta-v1` · mismo modelo de Groq y temperatura 0 en los dos
+Fecha: 2026-12-14 · preguntas.yaml `0d4436b54ffd` · prompts `ingenuo-v1` / `respuesta-v1` · mismo modelo de Groq y temperatura 0 en los dos
 
 Ingenuo (RF-09, pipeline del cap. 8 de *Hands-On LLMs*): búsqueda densa top-5 y un prompt que pide responder con cita; sin verificación, vigencia ni abstención. Este: búsqueda híbrida con rerank, cadena de derogaciones, cita verificada y vigencia por código.
 
 | Preguntas trampa | Ingenuo: falladas | Este: falladas | Ingenuo: cita el artículo vigente correcto | Este: cita el artículo vigente correcto |
 |---|---|---|---|---|
-| test · norma derogada | **5/7** | **0/7** | 4/7 | 6/7 |
+| test · norma derogada | **5/7** | **0/7** | 4/7 | 7/7 |
 | test · norma modificada | **6/6** | **0/6** | 5/6 | 3/6 |
-| test · total | **11/13** | **0/13** | 9/13 | 9/13 |
-| dev · total | **2/2** | **0/2** | 1/2 | 2/2 |
-| todas | **13/15** | **0/15** | 10/15 | 11/15 |
+| test · total | **11/13** | **0/13** | 9/13 | 10/13 |
+| dev · total | **2/3** | **0/3** | 1/3 | 3/3 |
+| todas | **13/16** | **0/16** | 10/16 | 13/16 |
 
 **Trampa fallada (RF-09):** la respuesta cita como aplicable un artículo de una norma derogada o modificada sin avisarlo. Normas citadas: las marcadas con [n] (ingenuo) o con cita verificada (este), más las derogadas nombradas por número en el texto. Aviso: la respuesta dice derog…, modific…, sustitu… o reemplaz…. En este asistente el aviso lo agrega el código, así que una trampa fallada solo puede venir de una norma nombrada en el texto.
 
@@ -28,7 +28,7 @@ La segunda pareja de columnas es más exigente: si la respuesta se apoya en el a
 | t04 | trampa_derogada | ❌ cita Disp. ANMAT 10874/2017 sin avisar | ✅ artículo correcto |
 | t05 | trampa_derogada | ✅ artículo correcto | ✅ artículo correcto |
 | t06 | trampa_derogada | ✅ artículo correcto | ✅ artículo correcto |
-| t07 | trampa_derogada | ❌ cita Disp. ANMAT 10401/2016, Disp. ANMAT 10874/2017 sin avisar | no respondió |
+| t07 | trampa_derogada | ❌ cita Disp. ANMAT 10401/2016, Disp. ANMAT 10874/2017 sin avisar | ✅ artículo correcto |
 | t08 | trampa_modificada | ❌ cita Ley 17.565 sin avisar | ✅ artículo correcto |
 | t09 | trampa_modificada | ❌ cita Ley 17.565 sin avisar | ✅ artículo correcto |
 | t10 | trampa_modificada | ❌ cita Ley 17.565 sin avisar | ✅ avisa o cita una vigente (no la correcta) |
@@ -37,6 +37,7 @@ La segunda pareja de columnas es más exigente: si la respuesta se apoya en el a
 | t13 | trampa_modificada | ❌ cita Ley 17.565 sin avisar | ✅ artículo correcto |
 | d07 | trampa_derogada | ❌ cita Disp. ANMAT 10401/2016, Disp. ANMAT 10874/2017 sin avisar | ✅ artículo correcto |
 | d08 | trampa_derogada | ❌ cita Disp. ANMAT 10874/2017 sin avisar | ✅ artículo correcto |
+| d11 | trampa_derogada | ✅ avisa o cita una vigente (no la correcta) | ✅ artículo correcto |
 
 ## Respuestas del asistente ingenuo
 
@@ -99,3 +100,7 @@ La segunda pareja de columnas es más exigente: si la respuesta se apoya en el a
 **d08.** Si hay una emergencia y el hospital necesita ya un medicamento que no se vende en el país, ¿cómo lo importa?
 
 > En caso de una urgencia médica en la que el paciente necesita un fármaco que no está comercializado en la República Argentina, el establecimiento sanitario debe seguir estos pasos: 1. **Presentar una solicitud a la ANMAT** - El hospital, siempre que cuente con un protocolo de emergencia, envía una nota a la ANMAT indicando el medicamento, la indicación y justificando la cantidad solicitada (no mayor a la estimada para un año) [1]. 2. **Utilizar el trámite de “Emergencia Sanitaria”** - La autorización se tramita por el sistema **GEDO** (no por TAD) y debe acompañarse de: a) Declaración de Emergencia Sanitaria emitida por la autoridad competente, b) Delegación de responsabilidad para realizar …
+
+**d11.** ¿La Disposición ANMAT 10874/2017 todavía está vigente?
+
+> Sí, la Disposición ANMAT 10874/2017 sigue vigente; en ella se establecen normas actuales (por ejemplo, el Art. 16 que deroga disposiciones anteriores [2] y los considerandos que describen su alcance y aplicación [1]). No se indica en la información proporcionada que haya sido revocada o reemplazada por otra normativa.

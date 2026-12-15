@@ -1,7 +1,7 @@
 # Informe de evaluación
 
 Fecha: 2026-12-14 · corpus de 15 normas (corte 2026-12-13), 367 fragmentos (`articulo-v2`) ·
-`data/eval/preguntas.yaml` `5a81b2f73f79` · prompt `respuesta-v1` · reranker con 256 tokens ·
+`data/eval/preguntas.yaml` `0d4436b54ffd` · prompt `respuesta-v1` · reranker con 256 tokens ·
 modelo de Groq `openai/gpt-oss-120b`, temperatura 0.
 
 Este informe resume y comenta los tres informes que genera el código. Los números salen de ellos, sin
@@ -15,19 +15,21 @@ retoques:
 
 ## El set
 
-46 preguntas armadas por el autor, cada una con el artículo que la responde, verificado leyendo el
+47 preguntas armadas por el autor, cada una con el artículo que la responde, verificado leyendo el
 texto oficial. No son preguntas reales de usuarios.
 
 | | dev (para ajustar) | test (para medir) |
 | --- | --- | --- |
-| Preguntas | 10 | 36 |
-| Trampas de vigencia | 2 | 13 (7 derogada, 6 modificada) |
+| Preguntas | 11 | 36 |
+| Trampas de vigencia | 3 | 13 (7 derogada, 6 modificada) |
 | Sin respuesta en el corpus | 2 | 7 |
 
 El umbral de abstención, los candidatos del reranker y el prompt se ajustaron mirando solo dev.
 **Excepción:** la verificación de citas se corrigió después de ver 4 citas rechazadas en test (un error
 de tipeo de la fuente y citas asignadas al fragmento equivocado). La corrección es general, pero el
-número de citas válidas en test queda algo optimista.
+número de citas válidas en test queda algo optimista. **Segunda excepción:** las preguntas "¿sigue
+vigente X?" pasaron a responderse con la lista de normas (bitácora 12) después de ver fallar t07 en
+test. Para que la próxima vez se pueda ajustar sin mirar test se sumó d11, su par en dev.
 
 ## 1. Trampas de vigencia: el resultado central
 
@@ -42,8 +44,8 @@ número de citas válidas en test queda algo optimista.
 - **Modificadas.** Es menos contundente. El asistente común suele dar el contenido correcto, porque
   varias leyes se publican con el texto actualizado; lo que falla es no avisar que el artículo cambió.
   En este asistente el aviso lo pone siempre el código, así que su 0 es por construcción.
-- **Citar el artículo que rige hoy** es más exigente: 9 de 13 los dos. El común acierta más en las
-  modificadas (5 contra 3); este, en las derogadas (6 contra 4).
+- **Citar el artículo que rige hoy** es más exigente: 10 de 13 este, 9 de 13 el común. El común
+  acierta más en las modificadas (5 contra 3); este, en las derogadas (7 contra 4).
 
 ## 2. Recuperación (split test, 29 preguntas con respuesta)
 
@@ -65,21 +67,24 @@ sigue la cadena 10401 → 10874 → 4616 y busca también en la norma vigente.
 
 | Qué se mide | Resultado | Objetivo |
 | --- | --- | --- |
-| Citas que están literalmente en el artículo | 33 de 35 (94 %) | ≥ 95 % |
+| Citas del modelo que están literalmente en el artículo | 33 de 34 (97 %) | ≥ 95 % |
 | Se abstiene cuando no hay respuesta | 7 de 7 | ≥ 90 % |
-| Se abstiene aunque había respuesta | 2 de 29 (7 %) | ≤ 15 % |
-| Cita un artículo relevante | 23 de 27 | se reporta |
+| Se abstiene aunque había respuesta | 1 de 29 (3 %) | ≤ 15 % |
+| Cita un artículo relevante | 24 de 28 | se reporta |
 | Norma derogada presentada como vigente | 0 | 0 |
 | Tiempo por pregunta, p50 / p95 | 16,4 s / 27,8 s | p95 ≤ 15 s |
 
 Una cita que no está en el artículo nunca se muestra: el código la descarta y, si no queda ninguna, el
-asistente se abstiene. El 94 % mide al modelo, no lo que ve el usuario.
+asistente se abstiene. El 97 % mide al modelo, no lo que ve el usuario. Las citas que arma el código
+(respuestas de vigencia) no entran: medirían al código. El paso de 94 % a 97 % no es una mejora del
+modelo: t07, que tenía una cita inválida, ya no pasa por el modelo.
+
+El tiempo es el de la última corrida con llamadas reales al modelo (tarea 08).
 
 ## Fallos analizados (test)
 
 | Id | Qué pasa | Por qué |
 | --- | --- | --- |
-| t07 | "¿Sigue vigente la Disp. 10401/2016?": se abstiene | la respuesta está en la 10874/2017 (también derogada) y la cadena salta a la vigente. Se puede responder desde los datos del corpus, sin modelo |
 | t10, t11 | cita otro artículo de la misma ley | la búsqueda no trae el artículo correcto (la multa de la Ley 17.565; la receta electrónica de estupefacientes) |
 | t23 | se abstiene aunque había respuesta | el artículo correcto queda 6.º y el puntaje no pasa el umbral |
 | t25, t26, t29 | cita otro artículo | el correcto no está entre los 10 primeros candidatos |

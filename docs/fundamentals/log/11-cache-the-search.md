@@ -1,6 +1,6 @@
 # 11. A repeated question answers in 3 seconds
 
-**Status:** done (2026-12-14), waiting for your commit. Trello card #16.
+**Status:** done (2026-12-14), commit `c84271e`. Trello card #16.
 
 ## What was asked
 
