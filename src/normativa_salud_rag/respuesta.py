@@ -23,7 +23,7 @@ from normativa_salud_rag.indice import Indice, Resultado
 from normativa_salud_rag.llm import LLM
 from normativa_salud_rag.modelos import Chunk, Norma
 
-VERSION_PROMPT = "respuesta-v1"
+VERSION_PROMPT = "respuesta-v2"  # v2: una cita por cada dato (tarea 13)
 # Menor puntaje del releedor con respuesta en dev (0,033), redondeado hacia abajo. Ver log 07.
 UMBRAL_ABSTENCION = 0.03
 MIN_PALABRAS_CITA = 8
@@ -38,9 +38,11 @@ SOLO los fragmentos de normas que se te dan. Reglas:
 
 1. Respondé en español, en 1 a 3 oraciones. No interpretes casos particulares ni des \
 asesoramiento legal: decí lo que dice la norma.
-2. Respaldá la respuesta con al menos una cita textual: copiá del fragmento una frase exacta de \
-al menos 8 palabras seguidas, sin cambiar ninguna palabra, sin resumirla y sin puntos \
-suspensivos, e indicá de qué fragmento es ("c1", "c2"…).
+2. Cada dato de la respuesta (plazo, cantidad, requisito, excepción, organismo) tiene que estar \
+en una cita textual. Una cita es una frase copiada exacta del fragmento, de al menos 8 palabras \
+seguidas, sin cambiar ninguna palabra, sin resumirla y sin puntos suspensivos, con el fragmento \
+de donde sale ("c1", "c2"…). Usá una cita por dato si están en frases distintas. Si un dato no \
+lo podés respaldar con una cita así, no lo pongas en la respuesta.
 3. Los fragmentos marcados DEROGADA ya no rigen. Si un fragmento vigente responde, usá ese. Si \
 solo una norma derogada trata el tema, decilo en la respuesta.
 4. Si ningún fragmento responde la pregunta, no la respondas con conocimiento propio: devolvé \
@@ -125,6 +127,42 @@ def verificar_en_contexto(fuente: str, texto: str, contexto: list[Resultado]) ->
         if i == indicado:
             motivo = por_que
     return Cita(fuente, texto, None, False, motivo or "no está en ningún fragmento")
+
+
+# --- datos sin cita: números de la respuesta que ninguna cita válida respalda ---
+
+_REFERENCIAS = [
+    # nombres de normas: "Disposición ANMAT 4616/2019", "Ley 17.565", "Decreto 150/92"
+    re.compile(
+        r"\b(?:ley|decreto|disposici[oó]n|disp|resoluci[oó]n|res)\b\.?[^\d\n]{0,25}[\d.]+(?:/\d{2,4})?",
+        re.IGNORECASE,
+    ),
+    # artículos, incisos y anexos: "Art. 5", "artículo 21 bis", "inciso 3"
+    re.compile(r"\b(?:art(?:[íi]culo)?s?|inc(?:iso)?s?|anexos?)\b\.?\s*[\dIVX]+", re.IGNORECASE),
+    re.compile(r"\d+/\d{2,4}"),  # "4616/2019"
+]
+_NUMERO = re.compile(r"\d+(?:\.\d{3})*")
+
+
+def _numeros(texto: str) -> set[str]:
+    return {m.group(0).replace(".", "") for m in _NUMERO.finditer(texto)}
+
+
+def datos_sin_cita(r: Respuesta) -> list[str]:
+    """Números de la respuesta (plazos, cantidades) que no aparecen en ninguna cita válida.
+
+    Es una aproximación barata y determinista a "afirmación sin respaldo": no ve datos escritos
+    con palabras, pero un número que no está en lo citado no se puede comprobar leyendo la cita.
+    Los nombres de normas y de artículos no cuentan como datos.
+    """
+    texto = r.texto
+    for patron in _REFERENCIAS:
+        texto = patron.sub(" ", texto)
+    citado = (
+        set().union(*(_numeros(c.texto) for c in r.citas_validas)) if r.citas_validas else set()
+    )
+    vistos = dict.fromkeys(m.group(0).replace(".", "") for m in _NUMERO.finditer(texto))
+    return [n for n in vistos if n not in citado]
 
 
 # --- vigencia, decidida por el código ---

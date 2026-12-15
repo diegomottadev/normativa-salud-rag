@@ -1,6 +1,6 @@
 # Asistente ingenuo vs. este asistente: trampas de vigencia
 
-Fecha: 2026-12-14 · preguntas.yaml `0d4436b54ffd` · prompts `ingenuo-v1` / `respuesta-v1` · mismo modelo de Groq y temperatura 0 en los dos
+Fecha: 2026-12-15 · preguntas.yaml `0d4436b54ffd` · prompts `ingenuo-v1` / `respuesta-v2` · mismo modelo de Groq y temperatura 0 en los dos
 
 Ingenuo (RF-09, pipeline del cap. 8 de *Hands-On LLMs*): búsqueda densa top-5 y un prompt que pide responder con cita; sin verificación, vigencia ni abstención. Este: búsqueda híbrida con rerank, cadena de derogaciones, cita verificada y vigencia por código.
 

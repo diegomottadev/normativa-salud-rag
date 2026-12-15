@@ -35,14 +35,16 @@ completo, con todas las respuestas del asistente común, está en
 - **Este asistente:**
 
 ```text
-Según la Disposición ANMAT 4616/2019, Art. 5, la cantidad autorizada cubre hasta 90 días corridos para
-tratamientos cortos u oncológicos y hasta 180 días corridos para tratamientos prolongados; en casos de
-emergencia sanitaria se permite cubrir hasta un año de provisión.
+La importación por acceso de excepción se autoriza para cubrir como máximo 90 días corridos en
+tratamientos cortos y cualquier tratamiento oncológico, y 180 días corridos en tratamientos prolongados
+(excepto oncológicos).
 
   «se autorizará la cantidad adecuada para cubrir un periodo máximo de 90 (NOVENTA) días corridos»
   — Disp. ANMAT 4616/2019 > Art. 5
     https://www.argentina.gob.ar/normativa/nacional/norma-323854/texto
-  …
+  «se autorizará la cantidad adecuada para cubrir un periodo máximo de 180 (CIENTO OCHENTA) días corridos»
+  — Disp. ANMAT 4616/2019 > Art. 5
+    https://www.argentina.gob.ar/normativa/nacional/norma-323854/texto
 
 Vigencia: Disp. ANMAT 4616/2019 está vigente (verificado el 2026-12-11).
 
@@ -61,7 +63,8 @@ Medidas sobre el split test (36 preguntas; ver las dos excepciones en "Límites 
 
 | Qué se mide | Resultado | Objetivo |
 | --- | --- | --- |
-| Citas del modelo que están literalmente en el artículo | 33 de 34 (97 %) | ≥ 95 % ✅ |
+| Citas del modelo que están literalmente en el artículo | 42 de 44 (95 %) | ≥ 95 % ✅ |
+| Respuestas con algún número que no está en sus citas | 0 de 27 | se reporta |
 | Se abstiene cuando las normas no responden | 7 de 7 | ≥ 90 % ✅ |
 | Se abstiene aunque había respuesta | 1 de 29 (3 %) | ≤ 15 % ✅ |
 | Norma derogada presentada como vigente | 0 | 0 ✅ |
@@ -115,7 +118,7 @@ el tiempo real.
 ## Qué falta
 
 - **Video de la demo** (60 s) sobre respuestas reales.
-- Una cita por cada afirmación: hoy el modelo a veces agrega un dato de otro artículo sin citarlo.
+- Medir con un juez automático si cada afirmación (no solo cada número) está en sus citas.
 - Bajar el tiempo de una pregunta nueva a 15 s.
 - Ablación del troceo (por artículo vs. tamaño fijo), intervalos por bootstrap y juez LLM.
 - Interfaz web (`web/`, template Babylon React): existe, pero todavía usa datos simulados.

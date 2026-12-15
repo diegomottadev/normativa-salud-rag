@@ -1,6 +1,6 @@
 # 12. "Is rule X still in force?" is answered from the verified data
 
-**Status:** done (2026-12-14), waiting for your commit. Trello card #17.
+**Status:** done (2026-12-14), commit `128e2bc`. Trello card #17.
 
 ## What was asked
 

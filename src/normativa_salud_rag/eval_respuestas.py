@@ -19,7 +19,7 @@ from dataclasses import dataclass
 
 from normativa_salud_rag.evaluacion import Pregunta, percentil
 from normativa_salud_rag.modelos import Norma
-from normativa_salud_rag.respuesta import Respuesta
+from normativa_salud_rag.respuesta import Respuesta, datos_sin_cita
 
 
 @dataclass
@@ -55,6 +55,13 @@ class CorridaRespuesta:
         return malas
 
     @property
+    def datos_sin_cita(self) -> list[str]:
+        """Números de una respuesta del modelo que no están en sus citas (vacío si se abstuvo)."""
+        if self.abstuvo or self.respuesta.por_datos:
+            return []
+        return datos_sin_cita(self.respuesta)
+
+    @property
     def resultado(self) -> str:
         """Una palabra para la tabla por pregunta."""
         if self.pregunta.tipo == "sin_respuesta":
@@ -84,6 +91,8 @@ class ResumenRespuestas:
     p50: float
     p95: float
     llamadas_nuevas: int
+    respondidas_por_modelo: int = 0
+    con_datos_sin_cita: int = 0
 
 
 def resumir_respuestas(split: str, corridas: list[CorridaRespuesta]) -> ResumenRespuestas:
@@ -117,6 +126,8 @@ def resumir_respuestas(split: str, corridas: list[CorridaRespuesta]) -> ResumenR
         p50=percentil(tiempos, 50),
         p95=percentil(tiempos, 95),
         llamadas_nuevas=len(nuevas),
+        respondidas_por_modelo=sum(not c.abstuvo for c in del_modelo),
+        con_datos_sin_cita=sum(bool(c.datos_sin_cita) for c in del_modelo),
     )
 
 
@@ -131,9 +142,10 @@ def informe_respuestas(
     lineas += [
         (
             "| Split | Citas válidas | Abstención correcta | Falsas abstenciones | "
-            "Cita en artículo relevante | Trampas falladas | Derogada como vigente | p50 / p95 |"
+            "Cita en artículo relevante | Datos sin cita | Trampas falladas | "
+            "Derogada como vigente | p50 / p95 |"
         ),
-        "|---|---|---|---|---|---|---|---|",
+        "|---|---|---|---|---|---|---|---|---|",
     ]
     for r in resumenes:
         lineas.append(
@@ -141,6 +153,7 @@ def informe_respuestas(
             f"{_pct(r.abstenciones_correctas, r.sin_respuesta)} | "
             f"{_pct(r.falsas_abstenciones, r.con_respuesta)} | "
             f"{_pct(r.con_cita_relevante, r.respondidas)} | "
+            f"{_pct(r.con_datos_sin_cita, r.respondidas_por_modelo)} | "
             f"{r.trampas_falladas}/{r.trampas} | {r.derogadas_como_vigentes} | "
             f"{r.p50:.1f} s / {r.p95:.1f} s{'' if r.llamadas_nuevas else ' (todo de caché)'} |"
         )
@@ -150,20 +163,22 @@ def informe_respuestas(
             "Objetivos (PRD §4): citas válidas ≥ 95 %, abstención correcta ≥ 90 %, falsas "
             "abstenciones ≤ 15 %, derogada como vigente = 0. Los tiempos cuentan solo las "
             "preguntas que llamaron al modelo (sin caché). Las preguntas de vigencia que se "
-            "responden con la lista de normas (sin modelo) no entran en citas ni en tiempos."
+            "responden con la lista de normas (sin modelo) no entran en citas ni en tiempos. "
+            "Datos sin cita: respuestas del modelo con algún número (plazo, cantidad) que no "
+            "aparece en ninguna de sus citas válidas."
         ),
         "",
         "## Por pregunta",
         "",
-        "| Id | Tipo | Resultado | Citó | Modelo |",
-        "|---|---|---|---|---|",
+        "| Id | Tipo | Resultado | Citó | Datos sin cita | Modelo |",
+        "|---|---|---|---|---|---|",
     ]
     orden = sorted(corridas, key=lambda c: (c.pregunta.split != "test", c.pregunta.id))
     for c in orden:
         citados = ", ".join(f"`{x}`" for x in c.citados) or "–"
         lineas.append(
             f"| {c.pregunta.id} | {c.pregunta.tipo} | {c.resultado} | {citados} | "
-            f"{c.respuesta.modelo or '–'} |"
+            f"{', '.join(c.datos_sin_cita) or '–'} | {c.respuesta.modelo or '–'} |"
         )
     lineas.append("")
     return "\n".join(lineas)

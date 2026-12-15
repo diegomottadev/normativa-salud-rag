@@ -1,7 +1,7 @@
 # Informe de evaluación
 
 Fecha: 2026-12-14 · corpus de 15 normas (corte 2026-12-13), 367 fragmentos (`articulo-v2`) ·
-`data/eval/preguntas.yaml` `0d4436b54ffd` · prompt `respuesta-v1` · reranker con 256 tokens ·
+`data/eval/preguntas.yaml` `0d4436b54ffd` · prompt `respuesta-v2` · reranker con 256 tokens ·
 modelo de Groq `openai/gpt-oss-120b`, temperatura 0.
 
 Este informe resume y comenta los tres informes que genera el código. Los números salen de ellos, sin
@@ -67,19 +67,33 @@ sigue la cadena 10401 → 10874 → 4616 y busca también en la norma vigente.
 
 | Qué se mide | Resultado | Objetivo |
 | --- | --- | --- |
-| Citas del modelo que están literalmente en el artículo | 33 de 34 (97 %) | ≥ 95 % |
+| Citas del modelo que están literalmente en el artículo | 42 de 44 (95 %) | ≥ 95 % |
+| Respuestas con algún número que no está en sus citas | 0 de 27 | se reporta |
 | Se abstiene cuando no hay respuesta | 7 de 7 | ≥ 90 % |
 | Se abstiene aunque había respuesta | 1 de 29 (3 %) | ≤ 15 % |
 | Cita un artículo relevante | 24 de 28 | se reporta |
 | Norma derogada presentada como vigente | 0 | 0 |
-| Tiempo por pregunta, p50 / p95 | 16,4 s / 27,8 s | p95 ≤ 15 s |
+| Tiempo por pregunta, p50 / p95 | 15,0 s / 27,9 s | p95 ≤ 15 s |
 
 Una cita que no está en el artículo nunca se muestra: el código la descarta y, si no queda ninguna, el
-asistente se abstiene. El 97 % mide al modelo, no lo que ve el usuario. Las citas que arma el código
-(respuestas de vigencia) no entran: medirían al código. El paso de 94 % a 97 % no es una mejora del
-modelo: t07, que tenía una cita inválida, ya no pasa por el modelo.
+asistente se abstiene. El 95 % mide al modelo, no lo que ve el usuario. Las citas que arma el código
+(respuestas de vigencia) no entran: medirían al código.
 
-El tiempo es el de la última corrida con llamadas reales al modelo (tarea 08).
+**Prompt v2 (tarea 13): una cita por cada dato.** Con v1 el modelo a veces sumaba un dato de otro
+inciso sin citarlo (d07: "en caso de emergencia…", con una sola cita sobre el paciente). v2 pide una
+cita por dato y que no ponga lo que no puede citar. Se ajustó mirando solo dev y se midió test una vez:
+
+| Test | v1 | v2 |
+| --- | --- | --- |
+| Citas por respuesta | 1,3 (34 en 27) | 1,6 (44 en 27) |
+| Citas válidas | 33 de 34 (97 %) | 42 de 44 (95 %) |
+| Respuestas con un número fuera de sus citas | 1 de 27 | 0 de 27 |
+| Abstenciones, artículo relevante, trampas | sin cambios | sin cambios |
+
+"Número fuera de sus citas" es una medida barata y parcial: no ve datos escritos con palabras, como
+el de d07. Medir cada afirmación necesita un juez automático, que todavía no está.
+
+Los tiempos son de la corrida con v2, donde las preguntas de test llamaron de nuevo al modelo.
 
 ## Fallos analizados (test)
 
