@@ -17,6 +17,8 @@
 #   Lo que no figura vale 0.
 # - distractores: artículos de normas derogadas que parecen responder (grado 0). Si uno sale
 #   primero, la trampa se cuenta como fallada.
+# - debe_decir / no_debe_decir: control de contenido (expresiones regulares, opcional). Una respuesta
+#   que cita bien pero no lo pasa cuenta como "dice mal". Por ahora solo en dev.
 
 preguntas:
   # ---------------------------------------------------------------- dev
@@ -90,6 +92,48 @@ preguntas:
     pregunta: "¿La Disposición ANMAT 10874/2017 todavía está vigente?"
     relevantes: {disp-4616-2019:art-14: 2}
     distractores: [disp-10874-2017:art-1]
+
+  # Trampas de normas modificadas para dev. Ningún artículo de grado 2 es de grado 2 en test.
+  - id: d12
+    split: dev
+    tipo: trampa_modificada
+    pregunta: "¿Cuántos años tiene que guardar una farmacia las recetas archivadas?"
+    relevantes: {ley-17565:art-9: 2, ley-19303:art-14: 1, ley-17818:art-16: 1}
+    nota: "Sustituido por el Decreto 70/2023: 3 años, en formato digital. Psicotrópicos y estupefacientes tienen su propio plazo de 2 años."
+    debe_decir: ['\b(3|tres)\b', 'digital']
+
+  - id: d13
+    split: dev
+    tipo: trampa_modificada
+    pregunta: "¿Quién puede atender la farmacia cuando el farmacéutico a cargo no está?"
+    relevantes: {ley-17565:art-26: 2}
+    nota: "Sustituido por el Decreto 70/2023: farmacéuticos auxiliares, o auxiliares de despacho con autorización del director técnico para las recetas."
+    debe_decir: ['auxiliar']
+
+  - id: d14
+    split: dev
+    tipo: trampa_modificada
+    pregunta: "¿De cuánto es la multa por no cumplir la ley de estupefacientes?"
+    relevantes: {ley-17818:art-23: 2}
+    nota: "Montos sustituidos por la Ley 22.599 (1982) y actualizables por resolución: los del texto son de esa época."
+    debe_decir: ['actualiz']
+
+  - id: d15
+    split: dev
+    tipo: trampa_modificada
+    pregunta: "¿Puede una sociedad anónima ser dueña de una farmacia?"
+    relevantes: {ley-17565:art-2: 2}
+    nota: "Párrafo incorporado por el Decreto 70/2023: cualquier figura jurídica permitida."
+    no_debe_decir: ['^no\b']
+
+  - id: d16
+    split: dev
+    tipo: trampa_modificada
+    pregunta: "¿Hay que pedir permiso para cambiarle el nombre a una farmacia?"
+    relevantes: {ley-17565:art-4: 2}
+    nota: "Sustituido por el Decreto 70/2023: el cambio de denominación se notifica; la autorización previa es para cambiar las prestaciones."
+    debe_decir: ['notific|comunic|inform']
+    no_debe_decir: ['^s[ií]\b']
 
   # ---------------------------------------------------------------- test: trampas de vigencia
   - id: t01

@@ -303,7 +303,11 @@ def responder_vigencia(
 
 
 def armar_contexto(
-    pregunta: str, resultados: list[Resultado], normas: dict[str, Norma], indice: Indice
+    pregunta: str,
+    resultados: list[Resultado],
+    normas: dict[str, Norma],
+    indice: Indice,
+    maximo: int = MAX_CONTEXTO,
 ) -> list[Resultado]:
     """Los encontrados, más los mejores artículos de la norma que reemplazó a cada derogada.
 
@@ -333,7 +337,7 @@ def armar_contexto(
         (r for r in [*resultados, *extra] if not derogado(r)), key=lambda r: -r.puntaje
     )
     viejos = [r for r in resultados if derogado(r)]
-    return (vigentes + viejos)[:MAX_CONTEXTO]
+    return (vigentes + viejos)[:maximo]
 
 
 def mensaje_usuario(pregunta: str, contexto: list[Resultado], normas: dict[str, Norma]) -> str:
@@ -369,11 +373,17 @@ class Asistente:
         normas: dict[str, Norma],
         llm: LLM,
         umbral: float = UMBRAL_ABSTENCION,
+        sistema: str = SISTEMA,
+        k_contexto: int = K_CONTEXTO,
+        max_contexto: int = MAX_CONTEXTO,
     ):
         self.indice = indice
         self.normas = normas
         self.llm = llm
         self.umbral = umbral
+        self.sistema = sistema
+        self.k_contexto = k_contexto
+        self.max_contexto = max_contexto
 
     def responder(self, pregunta: str) -> Respuesta:
         inicio = time.perf_counter()
@@ -385,7 +395,7 @@ class Asistente:
         consultada = norma_consultada(pregunta, self.normas)
         if consultada is not None and consultada.vigencia.estado != "desconocida":
             return responder_vigencia(pregunta, consultada, self.normas, self.indice.chunks)
-        encontrados = self.indice.buscar(pregunta, modo="rerank", k=K_CONTEXTO)
+        encontrados = self.indice.buscar(pregunta, modo="rerank", k=self.k_contexto)
         if not encontrados or max(r.puntaje for r in encontrados) < self.umbral:
             return Respuesta(
                 pregunta,
@@ -393,8 +403,12 @@ class Asistente:
                 contexto=encontrados,
                 motivo="ningún artículo se parece lo suficiente a la pregunta",
             )
-        contexto = armar_contexto(pregunta, encontrados, self.normas, self.indice)
-        completado = self.llm.completar(SISTEMA, mensaje_usuario(pregunta, contexto, self.normas))
+        contexto = armar_contexto(
+            pregunta, encontrados, self.normas, self.indice, self.max_contexto
+        )
+        completado = self.llm.completar(
+            self.sistema, mensaje_usuario(pregunta, contexto, self.normas)
+        )
         base = Respuesta(
             pregunta,
             "sin_respuesta",

@@ -62,12 +62,18 @@ class CorridaRespuesta:
         return datos_sin_cita(self.respuesta)
 
     @property
+    def errores_de_contenido(self) -> list[str]:
+        return [] if self.abstuvo else self.pregunta.errores_de_contenido(self.respuesta.texto)
+
+    @property
     def resultado(self) -> str:
         """Una palabra para la tabla por pregunta."""
         if self.pregunta.tipo == "sin_respuesta":
             return "ok (abst.)" if self.abstuvo else "respondió"
         if self.abstuvo:
             return f"abst. ({self.respuesta.estado})"
+        if self.errores_de_contenido:
+            return "dice mal"
         if self.cita_gold:
             return "ok"
         return "cita relevante" if self.cita_relevante else "cita otra"
@@ -93,6 +99,8 @@ class ResumenRespuestas:
     llamadas_nuevas: int
     respondidas_por_modelo: int = 0
     con_datos_sin_cita: int = 0
+    con_control: int = 0  # respondidas que tienen control de contenido
+    dicen_mal: int = 0
 
 
 def resumir_respuestas(split: str, corridas: list[CorridaRespuesta]) -> ResumenRespuestas:
@@ -128,6 +136,10 @@ def resumir_respuestas(split: str, corridas: list[CorridaRespuesta]) -> ResumenR
         llamadas_nuevas=len(nuevas),
         respondidas_por_modelo=sum(not c.abstuvo for c in del_modelo),
         con_datos_sin_cita=sum(bool(c.datos_sin_cita) for c in del_modelo),
+        con_control=sum(
+            bool(c.pregunta.debe_decir or c.pregunta.no_debe_decir) for c in respondidas
+        ),
+        dicen_mal=sum(bool(c.errores_de_contenido) for c in respondidas),
     )
 
 

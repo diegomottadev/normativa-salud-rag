@@ -13,13 +13,14 @@ resultado, que servirá para calibrar el umbral de abstención en dev (RN-08).
 """
 
 import math
+import re
 import statistics
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
 
 import yaml
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 TipoPregunta = Literal[
     "directa", "parafrasis", "trampa_derogada", "trampa_modificada", "sin_respuesta"
@@ -34,6 +35,27 @@ class Pregunta(BaseModel):
     relevantes: dict[str, Literal[1, 2]] = Field(default_factory=dict)
     distractores: list[str] = Field(default_factory=list)
     nota: str | None = None
+    # Control de contenido: citar el artículo correcto no garantiza que la respuesta diga lo que
+    # dice el artículo. Son expresiones regulares, sin distinguir mayúsculas.
+    debe_decir: list[str] = Field(default_factory=list)
+    no_debe_decir: list[str] = Field(default_factory=list)
+
+    @field_validator("debe_decir", "no_debe_decir")
+    @classmethod
+    def _regex_valida(cls, patrones: list[str]) -> list[str]:
+        for p in patrones:
+            try:
+                re.compile(p)
+            except re.error as e:
+                raise ValueError(f"expresión inválida {p!r}: {e}") from e
+        return patrones
+
+    def errores_de_contenido(self, texto: str) -> list[str]:
+        """Qué controles no pasa la respuesta (vacío = los pasa todos o no tiene)."""
+        texto = texto.strip()
+        faltan = [p for p in self.debe_decir if not re.search(p, texto, re.IGNORECASE)]
+        sobran = [p for p in self.no_debe_decir if re.search(p, texto, re.IGNORECASE)]
+        return [f"falta /{p}/" for p in faltan] + [f"dice /{p}/" for p in sobran]
 
     @property
     def gold(self) -> set[str]:

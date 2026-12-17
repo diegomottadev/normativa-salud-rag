@@ -24,9 +24,10 @@ PREGUNTAS_YAML = DIR_PROCESSED.parent / "eval" / "preguntas.yaml"
 EVAL_MD = DIR_REPORTS / "eval-recuperacion.md"
 EVAL_RESPUESTAS_MD = DIR_REPORTS / "eval-respuestas.md"
 EVAL_INGENUO_MD = DIR_REPORTS / "eval-ingenuo.md"
+VARIANTES_MD = DIR_REPORTS / "comparacion-variantes.md"
 DIR_CACHE_LLM = DIR_PROCESSED.parent / "cache" / "llm"
-# Vector de la pregunta y puntajes del releedor. Solo los usan `preguntar` y `buscar`: las
-# evaluaciones miden el tiempo real.
+# Vector de la pregunta y puntajes del releedor. Los usan `preguntar`, `buscar` y
+# `comparar-variantes` (que no mide tiempos); las demás evaluaciones miden el tiempo real.
 DIR_CACHE_BUSQUEDA = DIR_PROCESSED.parent / "cache"
 AUDITORIA_MD = DIR_REPORTS / "auditoria-chunking.md"
 
@@ -370,6 +371,63 @@ def comparar_ingenuo(
     texto = informe_ingenuo(filas, encabezado)
     DIR_REPORTS.mkdir(parents=True, exist_ok=True)
     EVAL_INGENUO_MD.write_text(texto, encoding="utf-8")
+    typer.echo(texto)
+
+
+@app.command(name="comparar-variantes")
+def comparar_variantes(
+    variantes: str = typer.Option("", help="Nombres separados por coma (vacío = todas)"),
+    preguntas: Path = PREGUNTAS_YAML,
+    corpus: Path = CORPUS_YAML,
+) -> None:
+    """Corre variantes del asistente sobre dev y muestra qué preguntas mejoran o empeoran."""
+    import hashlib
+
+    from normativa_salud_rag.eval_respuestas import CorridaRespuesta
+    from normativa_salud_rag.evaluacion import cargar_preguntas
+    from normativa_salud_rag.llm import LLMConCache
+    from normativa_salud_rag.respuesta import VERSION_PROMPT, Asistente
+    from normativa_salud_rag.variantes import elegir, informe_variantes
+
+    try:
+        elegidas = elegir(variantes)
+    except ValueError as e:
+        typer.secho(f"ERROR: {e}", fg="red", err=True)
+        raise typer.Exit(1) from e
+    actual, normas = _asistente(corpus, cache_busqueda=DIR_CACHE_BUSQUEDA)
+    dev = [p for p in cargar_preguntas(preguntas) if p.split == "dev"]
+    corridas: dict[str, list] = {}
+    for v in elegidas:
+        asistente = Asistente(
+            actual.indice,
+            normas,
+            LLMConCache(actual.llm.llm, DIR_CACHE_LLM, v.version_prompt),
+            umbral=v.umbral,
+            sistema=v.sistema,
+            k_contexto=v.k_contexto,
+            max_contexto=v.max_contexto,
+        )
+        corridas[v.nombre] = []
+        for p in dev:
+            c = CorridaRespuesta(p, asistente.responder(p.pregunta), normas)
+            corridas[v.nombre].append(c)
+            logging.getLogger("normativa.evaluar").info(
+                "%s %s %s%s",
+                v.nombre,
+                p.id,
+                c.resultado,
+                " (caché)" if c.respuesta.desde_cache else "",
+            )
+    huella_set = hashlib.sha256(preguntas.read_bytes()).hexdigest()[:12]
+    encabezado = [
+        (
+            f"Fecha: {date.today().isoformat()} · Prompt base `{VERSION_PROMPT}` · "
+            f"preguntas.yaml `{huella_set}` · solo dev, test no se toca"
+        ),
+    ]
+    texto = informe_variantes(corridas, encabezado)
+    DIR_REPORTS.mkdir(parents=True, exist_ok=True)
+    VARIANTES_MD.write_text(texto, encoding="utf-8")
     typer.echo(texto)
 
 
