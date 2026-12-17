@@ -393,3 +393,57 @@ def test_resumen_de_respuestas(indice):
     assert (s.citas_validas, s.citas_emitidas) == (1, 1)
     assert (s.abstenciones_correctas, s.sin_respuesta) == (1, 1)
     assert (s.falsas_abstenciones, s.trampas_falladas, s.con_cita_relevante) == (0, 0, 1)
+
+
+# --- artículo partido en frases (variante en-frases) ---
+
+ART_4 = (
+    "Artículo 4° — En las farmacias no se podrá introducir modificación en las modalidades de sus "
+    "prestaciones, sin autorización previa de la autoridad sanitaria. Los cambios en denominación "
+    "o razón social deberán ser notificados a la autoridad sanitaria.\n"
+    "(Artículo sustituido por art. 315 del Decreto N° 70/2023 B.O. 21/12/2023.)"
+)
+
+
+def test_en_frases_separa_reglas_y_no_corta_abreviaturas():
+    from normativa_salud_rag.indice import Resultado
+    from normativa_salud_rag.respuesta import en_frases
+
+    r = Resultado(1, ch("ley-5-1990", "4", ART_4), 0.9)
+    partes = en_frases([r])
+    assert [p.chunk.texto[:20] for p in partes] == [
+        "Artículo 4° — En las",
+        "Los cambios en denom",
+        "(Artículo sustituido",
+    ]
+    assert partes[2].chunk.texto.endswith("B.O. 21/12/2023.)")
+    assert {p.chunk.chunk_id for p in partes} == {"ley-5-1990:art-4"}
+    assert partes[1].chunk.ruta.endswith("Art. 4, frase 2")
+    assert r.chunk.texto == ART_4  # el original no se toca
+
+
+def test_con_frases_la_cita_va_al_articulo_entero(tmp_path):
+    chunks = [*CHUNKS, ch("ley-5-1990", "4", ART_4)]
+    idx = Indice(chunks, tmp_path / "index", CodificadorFalso(), ReleedorFalso())
+    salida = {
+        "respuesta": "No: el cambio de nombre se notifica.",
+        "citas": [
+            {
+                "fuente": "c2",
+                "texto": "Los cambios en denominación o razón social deberán "
+                "ser notificados a la autoridad sanitaria.",
+            }
+        ],
+    }
+
+    def fuente_de_la_frase(usuario: str):
+        n = re.search(r"\[c(\d+)\][^\n]*Art\. 4, frase 2", usuario)
+        assert n, "el modelo tiene que ver la frase 2 como fragmento propio"
+        salida["citas"][0]["fuente"] = f"c{n.group(1)}"
+        return salida
+
+    llm = LLMFalso(fuente_de_la_frase)
+    r = Asistente(idx, NORMAS, llm, frases=True).responder("¿Hay que avisar el cambio de nombre?")
+    assert r.estado == "responde"
+    assert [c.chunk_id for c in r.citas_validas] == ["ley-5-1990:art-4"]
+    assert all(", frase" not in x.chunk.ruta for x in r.contexto)

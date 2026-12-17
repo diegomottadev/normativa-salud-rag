@@ -31,6 +31,7 @@ class Variante:
     umbral: float = UMBRAL_ABSTENCION
     k_contexto: int = K_CONTEXTO
     max_contexto: int = MAX_CONTEXTO
+    frases: bool = False
 
 
 def _cambiar(texto: str, viejo: str, nuevo: str) -> str:
@@ -82,6 +83,11 @@ VARIANTES = {
             "si un artículo trae reglas para casos distintos, solo la del caso preguntado",
             sistema=_REGLA_DEL_CASO,
             version_prompt=f"{VERSION_PROMPT}+regla-del-caso",
+        ),
+        Variante(
+            "en-frases",
+            "cada artículo llega al modelo partido en frases (mismo prompt)",
+            frases=True,
         ),
     ]
 }

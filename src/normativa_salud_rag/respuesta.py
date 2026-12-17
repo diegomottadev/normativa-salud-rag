@@ -15,7 +15,7 @@ import json
 import re
 import time
 import unicodedata
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Literal
 
 from normativa_salud_rag.corpus import normas_nombradas
@@ -340,6 +340,30 @@ def armar_contexto(
     return (vigentes + viejos)[:maximo]
 
 
+# Fin de frase: salto de línea, o punto / punto y coma seguido de mayúscula. No corta en "Art. 4"
+# ni en "N° 70/2023 B.O. 21/12/2023", porque ahí sigue un número.
+_FIN_DE_FRASE = re.compile(r"\n+|(?<=[.;])\s+(?=[A-ZÁÉÍÓÚÑ¿(])")
+
+
+def en_frases(contexto: list[Resultado]) -> list[Resultado]:
+    """Cada artículo partido en sus frases, una por fragmento, con el mismo `chunk_id`.
+
+    Un artículo puede traer reglas distintas para casos distintos (Ley 17.565 art. 4: cambiar las
+    prestaciones pide autorización; cambiar el nombre, solo aviso). En frases separadas el modelo
+    las ve como dos reglas. La cita se sigue asignando al artículo entero.
+    """
+    salida: list[Resultado] = []
+    for r in contexto:
+        frases = [f.strip() for f in _FIN_DE_FRASE.split(r.chunk.texto) if f.strip()]
+        if len(frases) < 2:
+            salida.append(r)
+            continue
+        for j, f in enumerate(frases, start=1):
+            parte = r.chunk.model_copy(update={"texto": f, "ruta": f"{r.chunk.ruta}, frase {j}"})
+            salida.append(replace(r, chunk=parte))
+    return salida
+
+
 def mensaje_usuario(pregunta: str, contexto: list[Resultado], normas: dict[str, Norma]) -> str:
     bloques = []
     for i, r in enumerate(contexto, start=1):
@@ -376,6 +400,7 @@ class Asistente:
         sistema: str = SISTEMA,
         k_contexto: int = K_CONTEXTO,
         max_contexto: int = MAX_CONTEXTO,
+        frases: bool = False,
     ):
         self.indice = indice
         self.normas = normas
@@ -384,6 +409,7 @@ class Asistente:
         self.sistema = sistema
         self.k_contexto = k_contexto
         self.max_contexto = max_contexto
+        self.frases = frases
 
     def responder(self, pregunta: str) -> Respuesta:
         inicio = time.perf_counter()
@@ -406,8 +432,10 @@ class Asistente:
         contexto = armar_contexto(
             pregunta, encontrados, self.normas, self.indice, self.max_contexto
         )
+        # Lo que ve el modelo; la respuesta guarda y muestra los artículos enteros.
+        mostrado = en_frases(contexto) if self.frases else contexto
         completado = self.llm.completar(
-            self.sistema, mensaje_usuario(pregunta, contexto, self.normas)
+            self.sistema, mensaje_usuario(pregunta, mostrado, self.normas)
         )
         base = Respuesta(
             pregunta,
@@ -429,7 +457,7 @@ class Asistente:
             if not isinstance(c, dict):
                 continue
             fuente, texto = str(c.get("fuente", "")).strip(" []"), str(c.get("texto", ""))
-            base.citas.append(verificar_en_contexto(fuente, texto, contexto))
+            base.citas.append(verificar_en_contexto(fuente, texto, mostrado))
 
         if not base.texto or not base.citas_validas:
             base.estado, base.motivo = "sin_cita", "ninguna cita se pudo verificar en el artículo"

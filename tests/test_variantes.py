@@ -44,6 +44,7 @@ def test_cada_variante_cambia_una_sola_cosa():
             v.sistema != base.sistema,
             v.umbral != base.umbral,
             (v.k_contexto, v.max_contexto) != (base.k_contexto, base.max_contexto),
+            v.frases != base.frases,
         ]
         assert sum(cambios) == (v.nombre != BASE)
         assert (v.version_prompt != base.version_prompt) == (v.sistema != base.sistema)

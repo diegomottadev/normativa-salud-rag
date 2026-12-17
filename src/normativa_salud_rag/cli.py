@@ -406,6 +406,7 @@ def comparar_variantes(
             sistema=v.sistema,
             k_contexto=v.k_contexto,
             max_contexto=v.max_contexto,
+            frases=v.frases,
         )
         corridas[v.nombre] = []
         for p in dev:
