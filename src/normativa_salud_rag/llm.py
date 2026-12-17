@@ -19,7 +19,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 log = logging.getLogger(__name__)
 
-MODELOS_GROQ = ("openai/gpt-oss-120b", "llama-3.3-70b-versatile", "llama-3.1-8b-instant")
+# Groq retiró los llama-3.x de reserva (diciembre 2026); ver `GET /openai/v1/models`.
+MODELOS_GROQ = ("openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b")
 
 
 class Ajustes(BaseSettings):
@@ -53,12 +54,14 @@ class CuotaAgotada(RuntimeError):
 
 
 def _es_cuota(e: Exception) -> bool:
+    """Sin cuota, o el modelo ya no existe: en los dos casos conviene probar el siguiente."""
     texto = f"{type(e).__name__} {e}".lower()
-    return any(s in texto for s in ("ratelimit", "rate limit", "429", "quota", "decommission"))
+    senales = ("ratelimit", "rate limit", "429", "quota", "decommission", "model_not_found")
+    return any(s in texto for s in senales)
 
 
 class GroqLLM:
-    """Prueba los modelos en orden; pasa al siguiente solo si el anterior se quedó sin cuota."""
+    """Prueba los modelos en orden; pasa al siguiente solo si el anterior no tiene cuota o no existe."""
 
     def __init__(self, ajustes: Ajustes | None = None, json: bool = True):
         """`json=False` pide texto libre: lo usa el asistente ingenuo de comparación."""

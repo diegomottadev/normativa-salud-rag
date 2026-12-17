@@ -51,6 +51,15 @@ _CITA_PRIMERO = _cambiar(
     "Devolvé solo un objeto JSON,",
 )
 
+_REGLA_DEL_CASO = _cambiar(
+    SISTEMA,
+    "sin_respuesta.\n\nDevolvé",
+    "sin_respuesta.\n5. Si un fragmento trae reglas distintas para casos distintos (por ejemplo, un "
+    "requisito para un trámite y otro requisito para otro trámite), respondé solo con la regla del "
+    "caso que se pregunta y no le sumes la del otro caso. Si la pregunta es de sí o no, la "
+    "respuesta empieza con lo que dice esa regla.\n\nDevolvé",
+)
+
 VARIANTES = {
     v.nombre: v
     for v in [
@@ -68,6 +77,12 @@ VARIANTES = {
             max_contexto=12,
         ),
         Variante("umbral-bajo", "umbral de abstención 0,01 (base: 0,03)", umbral=0.01),
+        Variante(
+            "regla-del-caso",
+            "si un artículo trae reglas para casos distintos, solo la del caso preguntado",
+            sistema=_REGLA_DEL_CASO,
+            version_prompt=f"{VERSION_PROMPT}+regla-del-caso",
+        ),
     ]
 }
 

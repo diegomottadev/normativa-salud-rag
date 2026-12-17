@@ -342,6 +342,14 @@ def test_sin_cuota_pasa_al_siguiente_modelo(monkeypatch):
     assert llm.completar("s", "u").modelo == "b"
 
 
+def test_modelo_retirado_pasa_al_siguiente(monkeypatch):
+    llm = GroqLLM(Ajustes(groq_api_key="x", groq_modelos="a,b", _env_file=None))
+    error = RuntimeError("Error code: 404 - {'error': {'code': 'model_not_found'}}")
+    clientes = {"a": _Cliente(error), "b": _Cliente(None)}
+    monkeypatch.setattr(llm, "_cliente", lambda m: clientes[m])
+    assert llm.completar("s", "u").modelo == "b"
+
+
 def test_otro_error_no_se_esconde(monkeypatch):
     llm = GroqLLM(Ajustes(groq_api_key="x", groq_modelos="a,b", _env_file=None))
     monkeypatch.setattr(llm, "_cliente", lambda m: _Cliente(ValueError("prompt inválido")))
