@@ -1,6 +1,6 @@
 # 13. Every fact in the answer has its own quote
 
-**Status:** done (2026-12-15), waiting for your commit. Trello card #18.
+**Status:** done (2026-12-15), commit `d1ddb30`. Trello card #18.
 
 ## What was asked
 
